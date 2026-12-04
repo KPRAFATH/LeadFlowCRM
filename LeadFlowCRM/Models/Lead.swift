@@ -118,15 +118,15 @@ final class Lead {
     }
 
     var isScheduledNextTime: Bool {
-        isInLeadsPool && hasPendingFollowUp
+        isInLeadsPool && (hasPendingFollowUp || followUps.contains { $0.status == .completed })
     }
 
     var isNoAnswerLead: Bool {
-        isInLeadsPool && !hasPendingFollowUp && (status == .noAnswer || noAnswerCount > 0)
+        isInLeadsPool && !isScheduledNextTime && (status == .noAnswer || noAnswerCount > 0)
     }
 
     var isNewLead: Bool {
-        isInLeadsPool && !hasPendingFollowUp && status == .newUncalled && noAnswerCount == 0
+        isInLeadsPool && !isScheduledNextTime && status == .newUncalled && noAnswerCount == 0
     }
 
     func updatePhoneNumber(_ newPhone: String) {

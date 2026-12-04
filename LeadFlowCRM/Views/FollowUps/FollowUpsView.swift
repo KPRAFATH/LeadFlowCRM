@@ -176,11 +176,13 @@ struct FollowUpsView: View {
                     TableColumn("Actions") { fu in
                         HStack(spacing: 6) {
                             if fu.status == .pending {
-                                Button("Complete") {
-                                    completeFollowUp(fu)
+                                if let lead = fu.lead {
+                                    Button(nextStepTitle(for: lead)) {
+                                        triggerNextStep(for: lead)
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .controlSize(.small)
                                 }
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.small)
 
                                 Button("Reschedule") {
                                     appState.activeSheet = .editFollowUp(fu)
@@ -209,6 +211,13 @@ struct FollowUpsView: View {
         }
         .navigationTitle("Follow-ups")
         .searchable(text: $searchText, prompt: "Search lead, customer, phone, or notes")
+        .onChange(of: appState.selectedFollowUpID) { _, newValue in
+            guard let id = newValue else { return }
+            if let lead = followUps.first(where: { $0.id == id })?.lead {
+                appState.openLead(lead)
+            }
+            appState.selectedFollowUpID = nil
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -257,6 +266,42 @@ struct FollowUpsView: View {
             return "All Pending (\(count))"
         case .history:
             return "History"
+        }
+    }
+
+    private func nextStepTitle(for lead: Lead) -> String {
+        if lead.isClient { return "Add Sale" }
+        if !lead.isProspect { return "Prospect" }
+        switch lead.prospectStage {
+        case .documentReceive:
+            return lead.documentReceived ? "Overview" : "Doc Received"
+        case .overviewSchedule:
+            return "Meeting"
+        case .meetingSchedule:
+            return "Meeting Done"
+        case .meetingDone:
+            return "Close Sale"
+        }
+    }
+
+    private func triggerNextStep(for lead: Lead) {
+        if lead.isClient {
+            appState.activeSheet = .createSale(lead, markAsWon: true)
+            return
+        }
+        if !lead.isProspect {
+            appState.activeSheet = .moveToProspect(lead)
+            return
+        }
+        switch lead.prospectStage {
+        case .documentReceive:
+            appState.activeSheet = .prospectAction(lead, lead.documentReceived ? .overviewSchedule : .documentReceived)
+        case .overviewSchedule:
+            appState.activeSheet = .prospectAction(lead, .meetingSchedule)
+        case .meetingSchedule:
+            appState.activeSheet = .prospectAction(lead, .meetingDone)
+        case .meetingDone:
+            appState.activeSheet = .createSale(lead, markAsWon: true)
         }
     }
 
@@ -323,6 +368,7 @@ struct ScheduleMeetingView: View {
     @Query(sort: \FollowUp.dueDate, order: .forward) private var followUps: [FollowUp]
 
     @State private var selectedTab: MeetingTab = .upcoming
+    @State private var selectedMeetingID: UUID?
     @State private var searchText = ""
     @State private var showNewMeetingSheet = false
 
@@ -398,7 +444,7 @@ struct ScheduleMeetingView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                Table(filteredMeetings) {
+                Table(filteredMeetings, selection: $selectedMeetingID) {
                     TableColumn("Meeting Date & Time") { meeting in
                         Text(DubaiCalendar.formatDateTime(meeting.dueDate))
                             .monospacedDigit()
@@ -457,10 +503,18 @@ struct ScheduleMeetingView: View {
                     TableColumn("Actions") { meeting in
                         if meeting.status == .pending {
                             HStack(spacing: 6) {
-                                Button("Done") {
-                                    completeMeeting(meeting)
+                                if let lead = meeting.lead {
+                                    Button(meetingNextStepTitle(for: lead)) {
+                                        triggerMeetingNextStep(for: lead)
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .controlSize(.small)
                                 }
-                                .buttonStyle(.borderedProminent)
+
+                                Button("Reschedule") {
+                                    appState.activeSheet = .editFollowUp(meeting)
+                                }
+                                .buttonStyle(.bordered)
                                 .controlSize(.small)
 
                                 Button("Cancel") {
@@ -473,12 +527,19 @@ struct ScheduleMeetingView: View {
                             Text("—").foregroundStyle(.tertiary)
                         }
                     }
-                    .width(min: 120, ideal: 135)
+                    .width(min: 210, ideal: 240)
                 }
             }
         }
         .navigationTitle("Schedule Meeting")
         .searchable(text: $searchText, prompt: "Search name, nationality, phone, email, or details")
+        .onChange(of: selectedMeetingID) { _, newValue in
+            guard let id = newValue else { return }
+            if let lead = meetings.first(where: { $0.id == id })?.lead {
+                appState.openLead(lead)
+            }
+            selectedMeetingID = nil
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -513,6 +574,42 @@ struct ScheduleMeetingView: View {
         let stripped = notes.replacingOccurrences(of: "[Meeting]", with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return stripped.isEmpty ? "Scheduled Meeting" : stripped
+    }
+
+    private func meetingNextStepTitle(for lead: Lead) -> String {
+        if lead.isClient { return "Add Sale" }
+        if !lead.isProspect { return "Prospect" }
+        switch lead.prospectStage {
+        case .documentReceive:
+            return lead.documentReceived ? "Overview" : "Doc Received"
+        case .overviewSchedule:
+            return "Meeting"
+        case .meetingSchedule:
+            return "Meeting Done"
+        case .meetingDone:
+            return "Close Sale"
+        }
+    }
+
+    private func triggerMeetingNextStep(for lead: Lead) {
+        if lead.isClient {
+            appState.activeSheet = .createSale(lead, markAsWon: true)
+            return
+        }
+        if !lead.isProspect {
+            appState.activeSheet = .moveToProspect(lead)
+            return
+        }
+        switch lead.prospectStage {
+        case .documentReceive:
+            appState.activeSheet = .prospectAction(lead, lead.documentReceived ? .overviewSchedule : .documentReceived)
+        case .overviewSchedule:
+            appState.activeSheet = .prospectAction(lead, .meetingSchedule)
+        case .meetingSchedule:
+            appState.activeSheet = .prospectAction(lead, .meetingDone)
+        case .meetingDone:
+            appState.activeSheet = .createSale(lead, markAsWon: true)
+        }
     }
 
     private func completeMeeting(_ meeting: FollowUp) {

@@ -528,6 +528,12 @@ struct MoveToProspectSheet: View {
         lead.prospectStage = .documentReceive
         lead.documentReceived = false
 
+        for existingFU in lead.followUps where existingFU.status == .pending {
+            existingFU.status = .completed
+            existingFU.completedAt = now
+            notificationService.cancelFollowUpNotification(identifier: existingFU.notificationIdentifier)
+        }
+
         if scheduleNextFollowUp {
             let trimmedFUNote = followUpNotes.trimmingCharacters(in: .whitespacesAndNewlines)
             let finalFUNote = trimmedFUNote.isEmpty ? callNotes : trimmedFUNote
@@ -653,6 +659,12 @@ struct ProspectActionSheet: View {
     private func saveAction() {
         let now = Date()
         let trimmed = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        for existingFU in lead.followUps where existingFU.status == .pending {
+            existingFU.status = .completed
+            existingFU.completedAt = now
+            notificationService.cancelFollowUpNotification(identifier: existingFU.notificationIdentifier)
+        }
 
         switch kind {
         case .documentReceived:
