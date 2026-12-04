@@ -490,9 +490,11 @@ final class SoftwareUpdateService {
 
             let fileName = info.assetName.isEmpty ? url.lastPathComponent : info.assetName
             let targetAppURL = Bundle.main.bundleURL
+            let isSandboxed = ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil
 
-            // 3. If running in-place in a writable folder, swap & relaunch; otherwise open DMG/ZIP
-            if targetAppURL.pathExtension.lowercased() == "app",
+            // 3. If running unsandboxed in a writable folder, swap & relaunch; inside App Sandbox open the DMG/ZIP installer
+            if !isSandboxed,
+               targetAppURL.pathExtension.lowercased() == "app",
                fm.isWritableFile(atPath: targetAppURL.deletingLastPathComponent().path) {
                 let stageDir = fm.temporaryDirectory.appendingPathComponent("lf_update_\(UUID().uuidString)", isDirectory: true)
                 try fm.createDirectory(at: stageDir, withIntermediateDirectories: true)
