@@ -316,14 +316,8 @@ struct DashboardView: View {
                         }
                     }
                     Spacer()
-                    Button("Done") {
-                        markFollowUpCompleted(followUp)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-
-                    Button("Reschedule") {
-                        appState.activeSheet = .editFollowUp(followUp)
+                    Button("Open") {
+                        appState.openFollowUp(followUp, filterTab: .overdue)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -365,19 +359,11 @@ struct DashboardView: View {
                         }
                     }
                     Spacer()
-                    Button("Done") {
-                        markFollowUpCompleted(followUp)
+                    Button("Open") {
+                        appState.openFollowUp(followUp, filterTab: .today)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
-
-                    if let lead = followUp.lead {
-                        Button("Open") {
-                            appState.openLead(lead)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
-                    }
                 }
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
@@ -411,16 +397,10 @@ struct DashboardView: View {
                             .lineLimit(1)
                     }
                     Spacer()
-                    Button("No Answer") {
-                        appState.activeSheet = .markNoAnswer(lead)
+                    Button("Open") {
+                        appState.openLead(lead)
                     }
                     .buttonStyle(.bordered)
-                    .controlSize(.small)
-
-                    Button("Prospect") {
-                        appState.activeSheet = .moveToProspect(lead)
-                    }
-                    .buttonStyle(.borderedProminent)
                     .controlSize(.small)
                 }
                 .padding(.vertical, 6)
@@ -458,10 +438,10 @@ struct DashboardView: View {
                             .foregroundStyle(isOverdue ? .red : .secondary)
                     }
                     Spacer()
-                    Button("Record Payment") {
-                        appState.activeSheet = .recordPayment(sale)
+                    Button("Open") {
+                        appState.openSale(sale)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.bordered)
                     .controlSize(.small)
                 }
                 .padding(.vertical, 6)

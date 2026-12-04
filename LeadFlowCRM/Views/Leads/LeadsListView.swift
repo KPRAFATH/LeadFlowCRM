@@ -201,34 +201,6 @@ struct LeadsListView: View {
                             }
                             .width(min: 110, ideal: 135)
 
-                            TableColumn("Actions") { lead in
-                                HStack(spacing: 5) {
-                                    Button("Prospect") {
-                                        appState.activeSheet = .moveToProspect(lead)
-                                    }
-                                    .buttonStyle(.borderedProminent)
-                                    .controlSize(.small)
-
-                                    Button("Follow-up") {
-                                        appState.activeSheet = .addFollowUp(lead)
-                                    }
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.small)
-
-                                    Button("No Answer") {
-                                        appState.activeSheet = .markNoAnswer(lead)
-                                    }
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.small)
-
-                                    Button("Lost") {
-                                        appState.activeSheet = .markLost(lead, initialReason: "Not Interested")
-                                    }
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.small)
-                                }
-                            }
-                            .width(min: 275, ideal: 300)
                         }
                         .contextMenu(forSelectionType: UUID.self) { selectedIDs in
                             if let id = selectedIDs.first, let lead = leads.first(where: { $0.id == id }) {
