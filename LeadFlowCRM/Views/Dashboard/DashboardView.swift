@@ -316,16 +316,15 @@ struct DashboardView: View {
                         }
                     }
                     Spacer()
-                    Button("Open") {
-                        appState.openFollowUp(followUp, filterTab: .overdue)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
                 }
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    appState.openFollowUp(followUp, filterTab: .overdue)
+                    if let lead = followUp.lead {
+                        appState.openLead(lead)
+                    } else {
+                        appState.openFollowUp(followUp, filterTab: .overdue)
+                    }
                 }
                 Divider()
             }
@@ -359,16 +358,15 @@ struct DashboardView: View {
                         }
                     }
                     Spacer()
-                    Button("Open") {
-                        appState.openFollowUp(followUp, filterTab: .today)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
                 }
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    appState.openFollowUp(followUp, filterTab: .today)
+                    if let lead = followUp.lead {
+                        appState.openLead(lead)
+                    } else {
+                        appState.openFollowUp(followUp, filterTab: .today)
+                    }
                 }
                 Divider()
             }
@@ -397,11 +395,6 @@ struct DashboardView: View {
                             .lineLimit(1)
                     }
                     Spacer()
-                    Button("Open") {
-                        appState.openLead(lead)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
                 }
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
@@ -438,11 +431,6 @@ struct DashboardView: View {
                             .foregroundStyle(isOverdue ? .red : .secondary)
                     }
                     Spacer()
-                    Button("Open") {
-                        appState.openSale(sale)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
                 }
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
@@ -477,16 +465,15 @@ struct DashboardView: View {
                             .lineLimit(1)
                     }
                     Spacer()
-                    Button("Open") {
-                        appState.openFollowUp(followUp, filterTab: .upcoming)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
                 }
                 .padding(.vertical, 5)
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    appState.openFollowUp(followUp, filterTab: .upcoming)
+                    if let lead = followUp.lead {
+                        appState.openLead(lead)
+                    } else {
+                        appState.openFollowUp(followUp, filterTab: .upcoming)
+                    }
                 }
                 Divider()
             }
@@ -502,11 +489,6 @@ struct DashboardView: View {
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Open Sale") {
-                        appState.openSale(sale)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
                 }
                 .padding(.vertical, 5)
                 .contentShape(Rectangle())
