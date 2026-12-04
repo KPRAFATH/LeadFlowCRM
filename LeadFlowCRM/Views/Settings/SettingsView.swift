@@ -50,6 +50,71 @@ struct SettingsView: View {
         @Bindable var bindableSettings = settings
 
         Form {
+            Section("Software Updates") {
+                LabeledContent("Current Version") {
+                    Text("v\(updateService.currentVersion)")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+
+                Toggle("Automatically check for updates", isOn: $bindableSettings.autoCheckUpdates)
+
+                if let status = updateService.statusMessage {
+                    Text(status)
+                        .font(.caption)
+                        .foregroundStyle(updateService.latestInfo?.updateAvailable == true ? .orange : .secondary)
+                }
+
+                if let err = updateService.errorMessage {
+                    Text(err)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+
+                if let info = updateService.latestInfo, info.updateAvailable, !info.releaseNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text(info.releaseNotes)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 2)
+                }
+
+                HStack(spacing: 10) {
+                    Button {
+                        Task {
+                            await updateService.checkForUpdates(settings: settings, silent: false)
+                        }
+                    } label: {
+                        if updateService.isChecking {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Label("Check for Updates", systemImage: "arrow.triangle.2.circlepath")
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(updateService.isChecking || updateService.isInstalling)
+
+                    if let info = updateService.latestInfo, info.updateAvailable, !info.downloadURL.isEmpty {
+                        Button {
+                            Task {
+                                await updateService.downloadAndInstallUpdate(context: modelContext, appState: appState)
+                            }
+                        } label: {
+                            if updateService.isInstalling {
+                                ProgressView()
+                                    .controlSize(.small)
+                            } else {
+                                Label("Download & Install v\(info.latestVersion)", systemImage: "arrow.down.circle.fill")
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(updateService.isInstalling)
+                    }
+
+                    Spacer()
+                }
+            }
+
             Section {
                 if hasSavedCompanyProfile && !isEditingCompanyProfile {
                     LabeledContent("Company Name") {
@@ -427,71 +492,6 @@ struct SettingsView: View {
                         await notificationService.syncAllNotifications(context: modelContext, settings: settings)
                         appState.showToast("Scheduled notifications synced.")
                     }
-                }
-            }
-
-            Section("Software Updates") {
-                LabeledContent("Current Version") {
-                    Text("v\(updateService.currentVersion)")
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                }
-
-                Toggle("Automatically check for updates", isOn: $bindableSettings.autoCheckUpdates)
-
-                if let status = updateService.statusMessage {
-                    Text(status)
-                        .font(.caption)
-                        .foregroundStyle(updateService.latestInfo?.updateAvailable == true ? .orange : .secondary)
-                }
-
-                if let err = updateService.errorMessage {
-                    Text(err)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
-
-                if let info = updateService.latestInfo, info.updateAvailable, !info.releaseNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Text(info.releaseNotes)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.vertical, 2)
-                }
-
-                HStack(spacing: 10) {
-                    Button {
-                        Task {
-                            await updateService.checkForUpdates(settings: settings, silent: false)
-                        }
-                    } label: {
-                        if updateService.isChecking {
-                            ProgressView()
-                                .controlSize(.small)
-                        } else {
-                            Label("Check for Updates", systemImage: "arrow.triangle.2.circlepath")
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(updateService.isChecking || updateService.isInstalling)
-
-                    if let info = updateService.latestInfo, info.updateAvailable, !info.downloadURL.isEmpty {
-                        Button {
-                            Task {
-                                await updateService.downloadAndInstallUpdate(context: modelContext, appState: appState)
-                            }
-                        } label: {
-                            if updateService.isInstalling {
-                                ProgressView()
-                                    .controlSize(.small)
-                            } else {
-                                Label("Download & Install v\(info.latestVersion)", systemImage: "arrow.down.circle.fill")
-                            }
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(updateService.isInstalling)
-                    }
-
-                    Spacer()
                 }
             }
 
