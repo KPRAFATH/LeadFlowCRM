@@ -1,0 +1,693 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		05E7CDE02F6F8D1135F06CB4 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2911801FC79C39A94B11B322 /* AppState.swift */; };
+		587A386624D2E6B55BB43A3B /* LeadFlowCRMApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93673BBF247A4758BA532F8F /* LeadFlowCRMApp.swift */; };
+		D49851B43AD28B051AB045E0 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D256A6DD7F6CF61E388BDCF4 /* AppSettings.swift */; };
+		578D8948F868AE3D35585589 /* CallLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19EBA39980F0FF8C79AB8689 /* CallLog.swift */; };
+		CD749F51D098451F74CFB30F /* Enums.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF16BAC15D8CFB0C41589C69 /* Enums.swift */; };
+		19E477AC1D745859937C312B /* FollowUp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB48A8A032420328F781D6B2 /* FollowUp.swift */; };
+		3117FFE4DACE983A14AB079F /* Installment.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3FDFA59E268C5CC6C61E591 /* Installment.swift */; };
+		0A4C122D4CC5D7F3D5A677E2 /* Lead.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63D0D12E2F8761466389E19C /* Lead.swift */; };
+		594AF7EB4D94336D0C6009AD /* Payment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18B57BC711D4BA99243A72CE /* Payment.swift */; };
+		927873A5A0F99312FD1C8124 /* Sale.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A8C6F04C04C6D6D5889B6AC /* Sale.swift */; };
+		FBD4A5C5CFF07E208B0FD6C1 /* BackupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50C7CB8A2E9DF96A5F98FB6B /* BackupService.swift */; };
+		F104B332BDBBEA0F985D809C /* CSVParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCC3878F6A36C4E752094B4F /* CSVParser.swift */; };
+		32D71BD40487536EE8EEF579 /* ExcelBackupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44E0D1B829DECC7AA54547DF /* ExcelBackupService.swift */; };
+		C33F0BE1098380D57E7FBDAC /* MacFilePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05F4118B4957128F65E3D87A /* MacFilePicker.swift */; };
+		B15A64DE43DC91A420EE0534 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230FA8C01B224CF3B047628C /* NotificationService.swift */; };
+		9A7BE0D9FEFBE74EC5998CB7 /* ReportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCA14BF5B5813CC91EA8B3C5 /* ReportService.swift */; };
+		D1E2F3A4B5C60718293A4B5C /* InvoiceGeneratorService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F2A3B4C5D60718293A4B5C /* InvoiceGeneratorService.swift */; };
+		728CEE0D23B56EE8D063526E /* SpreadsheetImportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B92CE1A500B58427557311A /* SpreadsheetImportService.swift */; };
+		807CD294E2F860035E77FFCF /* AEDCurrency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D142A682EA7A4AB7E8B86F1 /* AEDCurrency.swift */; };
+		856951778C92E26D65755906 /* DubaiCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7059AAA48EEC01D78C35CCB6 /* DubaiCalendar.swift */; };
+		1D5B605F91018215823C654A /* PhoneNumberNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDBEF24F56BDCF89CCA7C757 /* PhoneNumberNormalizer.swift */; };
+		E5308A1AEDF49D845E6851BE /* CallsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888F8D42D2ADFA3966A23798 /* CallsView.swift */; };
+		8007D48AC7552E3837A0F508 /* LogCallSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0247E91E093F46DB54BD567 /* LogCallSheet.swift */; };
+		00DC190BE61D046395AC265B /* SearchableLeadPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 091983AD376E91705C07E8E1 /* SearchableLeadPicker.swift */; };
+		B0E21685EB93AF307AEA51AF /* StatusBadges.swift in Sources */ = {isa = PBXBuildFile; fileRef = 017CA0E0AA71B685E04152C6 /* StatusBadges.swift */; };
+		4DC4DC07CB75FAFE5EBDDD29 /* ToastBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BAE027B4940260678CD27E5 /* ToastBanner.swift */; };
+		4BA8AA8855A40F7AF44EA79D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E674224B66CD6145982EA42F /* ContentView.swift */; };
+		A91B7F14CE5C4B9E797B8BF2 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3BAF399DBFB22C54570F224 /* DashboardView.swift */; };
+		02BD5FBE3215095CDFB6AE3E /* FollowUpFormSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7006AF4E0F8AC27EFF7B6B6F /* FollowUpFormSheet.swift */; };
+		D2FF6C8BF4534A4DAA67132C /* FollowUpsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 395790C49FE8C16BB0177AF1 /* FollowUpsView.swift */; };
+		03DE9CF25EDC29EC9150BAB4 /* LeadDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A559A53FB1C1FA3B975D210A /* LeadDetailView.swift */; };
+		4F800B1391ADE5C23B9E9B6B /* LeadFormSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFB4F0C4876B9F4A8ACFCFDD /* LeadFormSheet.swift */; };
+		39568BB4883514E1BFF00499 /* LeadImportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FB814ADA79416072FCDBDBD /* LeadImportSheet.swift */; };
+		0DC4E7F3F479F793050902CC /* LeadsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9B37D64BDF332A282423342 /* LeadsListView.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* ClientsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C2D3E4F5061728394A5B6C /* ClientsView.swift */; };
+		BDBB14880FF9E331F76517D2 /* ReportsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87F988F8F31AD7193AE3DC04 /* ReportsView.swift */; };
+		D2E3F4A5B6C70718293A4B5C /* InvoicePreviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2F3A4B5C6D70718293A4B5C /* InvoicePreviewSheet.swift */; };
+		DDE44C6E5F3B899180F62F6C /* CreateSaleSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E8751E53A4A21ACFA443E6D /* CreateSaleSheet.swift */; };
+		C9E0266BA9FED386406E7F5E /* RecordPaymentSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7022F8C873C8C8ABF94C21B0 /* RecordPaymentSheet.swift */; };
+		51403D7ADD9E3502F3673CDB /* SaleDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37CBAA9D21D8526C077ECFFF /* SaleDetailView.swift */; };
+		50DDB2646EFCAB00070EF440 /* SalesPaymentsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14D171923029E18A1645C6C4 /* SalesPaymentsView.swift */; };
+		F4A5B6C7D8E90718293A4B5C /* SalesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4F5A6B7C8D90718293A4B5C /* SalesView.swift */; };
+		F5A6B7C8D9E00718293A4B5C /* ProspectsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5F6A7B8C9D00718293A4B5C /* ProspectsView.swift */; };
+		7B922AA9A64B28FDA1FB38EE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A4B288C4B480A15F71D452E /* SettingsView.swift */; };
+		EF09AEEB9F46D3512E4FE607 /* LeadFlowCRMTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E007D12DD3AF58FDD51157 /* LeadFlowCRMTests.swift */; };
+		9C1B7E3CA2C50FB6B9DA9182 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 86BE5228102BBE430BCEEA46 /* Assets.xcassets */; };
+		62F7A4DCEB2D2F0D4AC8BFCC /* CoreXLSX in Frameworks */ = {isa = PBXBuildFile; productRef = AC5308C27A67A57D2CA8CD66 /* CoreXLSX */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		632419BB7A8167FC1F5E9CA0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C13732C8E715C9BEE4FA51C9;
+			remoteInfo = LeadFlowCRM;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		2911801FC79C39A94B11B322 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AppState.swift"; path = "LeadFlowCRM/App/AppState.swift"; sourceTree = SOURCE_ROOT; };
+		93673BBF247A4758BA532F8F /* LeadFlowCRMApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LeadFlowCRMApp.swift"; path = "LeadFlowCRM/App/LeadFlowCRMApp.swift"; sourceTree = SOURCE_ROOT; };
+		D256A6DD7F6CF61E388BDCF4 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AppSettings.swift"; path = "LeadFlowCRM/Models/AppSettings.swift"; sourceTree = SOURCE_ROOT; };
+		19EBA39980F0FF8C79AB8689 /* CallLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CallLog.swift"; path = "LeadFlowCRM/Models/CallLog.swift"; sourceTree = SOURCE_ROOT; };
+		CF16BAC15D8CFB0C41589C69 /* Enums.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Enums.swift"; path = "LeadFlowCRM/Models/Enums.swift"; sourceTree = SOURCE_ROOT; };
+		DB48A8A032420328F781D6B2 /* FollowUp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FollowUp.swift"; path = "LeadFlowCRM/Models/FollowUp.swift"; sourceTree = SOURCE_ROOT; };
+		C3FDFA59E268C5CC6C61E591 /* Installment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Installment.swift"; path = "LeadFlowCRM/Models/Installment.swift"; sourceTree = SOURCE_ROOT; };
+		63D0D12E2F8761466389E19C /* Lead.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Lead.swift"; path = "LeadFlowCRM/Models/Lead.swift"; sourceTree = SOURCE_ROOT; };
+		18B57BC711D4BA99243A72CE /* Payment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Payment.swift"; path = "LeadFlowCRM/Models/Payment.swift"; sourceTree = SOURCE_ROOT; };
+		4A8C6F04C04C6D6D5889B6AC /* Sale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Sale.swift"; path = "LeadFlowCRM/Models/Sale.swift"; sourceTree = SOURCE_ROOT; };
+		50C7CB8A2E9DF96A5F98FB6B /* BackupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BackupService.swift"; path = "LeadFlowCRM/Services/BackupService.swift"; sourceTree = SOURCE_ROOT; };
+		DCC3878F6A36C4E752094B4F /* CSVParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CSVParser.swift"; path = "LeadFlowCRM/Services/CSVParser.swift"; sourceTree = SOURCE_ROOT; };
+		44E0D1B829DECC7AA54547DF /* ExcelBackupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ExcelBackupService.swift"; path = "LeadFlowCRM/Services/ExcelBackupService.swift"; sourceTree = SOURCE_ROOT; };
+		05F4118B4957128F65E3D87A /* MacFilePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MacFilePicker.swift"; path = "LeadFlowCRM/Services/MacFilePicker.swift"; sourceTree = SOURCE_ROOT; };
+		230FA8C01B224CF3B047628C /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "NotificationService.swift"; path = "LeadFlowCRM/Services/NotificationService.swift"; sourceTree = SOURCE_ROOT; };
+		DCA14BF5B5813CC91EA8B3C5 /* ReportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ReportService.swift"; path = "LeadFlowCRM/Services/ReportService.swift"; sourceTree = SOURCE_ROOT; };
+		E1F2A3B4C5D60718293A4B5C /* InvoiceGeneratorService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "InvoiceGeneratorService.swift"; path = "LeadFlowCRM/Services/InvoiceGeneratorService.swift"; sourceTree = SOURCE_ROOT; };
+		4B92CE1A500B58427557311A /* SpreadsheetImportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SpreadsheetImportService.swift"; path = "LeadFlowCRM/Services/SpreadsheetImportService.swift"; sourceTree = SOURCE_ROOT; };
+		7D142A682EA7A4AB7E8B86F1 /* AEDCurrency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AEDCurrency.swift"; path = "LeadFlowCRM/Utilities/AEDCurrency.swift"; sourceTree = SOURCE_ROOT; };
+		7059AAA48EEC01D78C35CCB6 /* DubaiCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DubaiCalendar.swift"; path = "LeadFlowCRM/Utilities/DubaiCalendar.swift"; sourceTree = SOURCE_ROOT; };
+		CDBEF24F56BDCF89CCA7C757 /* PhoneNumberNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PhoneNumberNormalizer.swift"; path = "LeadFlowCRM/Utilities/PhoneNumberNormalizer.swift"; sourceTree = SOURCE_ROOT; };
+		888F8D42D2ADFA3966A23798 /* CallsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CallsView.swift"; path = "LeadFlowCRM/Views/Calls/CallsView.swift"; sourceTree = SOURCE_ROOT; };
+		B0247E91E093F46DB54BD567 /* LogCallSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LogCallSheet.swift"; path = "LeadFlowCRM/Views/Calls/LogCallSheet.swift"; sourceTree = SOURCE_ROOT; };
+		091983AD376E91705C07E8E1 /* SearchableLeadPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SearchableLeadPicker.swift"; path = "LeadFlowCRM/Views/Components/SearchableLeadPicker.swift"; sourceTree = SOURCE_ROOT; };
+		017CA0E0AA71B685E04152C6 /* StatusBadges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StatusBadges.swift"; path = "LeadFlowCRM/Views/Components/StatusBadges.swift"; sourceTree = SOURCE_ROOT; };
+		8BAE027B4940260678CD27E5 /* ToastBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ToastBanner.swift"; path = "LeadFlowCRM/Views/Components/ToastBanner.swift"; sourceTree = SOURCE_ROOT; };
+		E674224B66CD6145982EA42F /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ContentView.swift"; path = "LeadFlowCRM/Views/ContentView.swift"; sourceTree = SOURCE_ROOT; };
+		B3BAF399DBFB22C54570F224 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DashboardView.swift"; path = "LeadFlowCRM/Views/Dashboard/DashboardView.swift"; sourceTree = SOURCE_ROOT; };
+		7006AF4E0F8AC27EFF7B6B6F /* FollowUpFormSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FollowUpFormSheet.swift"; path = "LeadFlowCRM/Views/FollowUps/FollowUpFormSheet.swift"; sourceTree = SOURCE_ROOT; };
+		395790C49FE8C16BB0177AF1 /* FollowUpsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FollowUpsView.swift"; path = "LeadFlowCRM/Views/FollowUps/FollowUpsView.swift"; sourceTree = SOURCE_ROOT; };
+		A559A53FB1C1FA3B975D210A /* LeadDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LeadDetailView.swift"; path = "LeadFlowCRM/Views/Leads/LeadDetailView.swift"; sourceTree = SOURCE_ROOT; };
+		FFB4F0C4876B9F4A8ACFCFDD /* LeadFormSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LeadFormSheet.swift"; path = "LeadFlowCRM/Views/Leads/LeadFormSheet.swift"; sourceTree = SOURCE_ROOT; };
+		8FB814ADA79416072FCDBDBD /* LeadImportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LeadImportSheet.swift"; path = "LeadFlowCRM/Views/Leads/LeadImportSheet.swift"; sourceTree = SOURCE_ROOT; };
+		C9B37D64BDF332A282423342 /* LeadsListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LeadsListView.swift"; path = "LeadFlowCRM/Views/Leads/LeadsListView.swift"; sourceTree = SOURCE_ROOT; };
+		B1C2D3E4F5061728394A5B6C /* ClientsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ClientsView.swift"; path = "LeadFlowCRM/Views/Clients/ClientsView.swift"; sourceTree = SOURCE_ROOT; };
+		87F988F8F31AD7193AE3DC04 /* ReportsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ReportsView.swift"; path = "LeadFlowCRM/Views/Reports/ReportsView.swift"; sourceTree = SOURCE_ROOT; };
+		E2F3A4B5C6D70718293A4B5C /* InvoicePreviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "InvoicePreviewSheet.swift"; path = "LeadFlowCRM/Views/Invoices/InvoicePreviewSheet.swift"; sourceTree = SOURCE_ROOT; };
+		4E8751E53A4A21ACFA443E6D /* CreateSaleSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CreateSaleSheet.swift"; path = "LeadFlowCRM/Views/Sales/CreateSaleSheet.swift"; sourceTree = SOURCE_ROOT; };
+		7022F8C873C8C8ABF94C21B0 /* RecordPaymentSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecordPaymentSheet.swift"; path = "LeadFlowCRM/Views/Sales/RecordPaymentSheet.swift"; sourceTree = SOURCE_ROOT; };
+		37CBAA9D21D8526C077ECFFF /* SaleDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SaleDetailView.swift"; path = "LeadFlowCRM/Views/Sales/SaleDetailView.swift"; sourceTree = SOURCE_ROOT; };
+		14D171923029E18A1645C6C4 /* SalesPaymentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SalesPaymentsView.swift"; path = "LeadFlowCRM/Views/Sales/SalesPaymentsView.swift"; sourceTree = SOURCE_ROOT; };
+		E4F5A6B7C8D90718293A4B5C /* SalesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SalesView.swift"; path = "LeadFlowCRM/Views/Sales/SalesView.swift"; sourceTree = SOURCE_ROOT; };
+		E5F6A7B8C9D00718293A4B5C /* ProspectsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ProspectsView.swift"; path = "LeadFlowCRM/Views/Prospects/ProspectsView.swift"; sourceTree = SOURCE_ROOT; };
+		9A4B288C4B480A15F71D452E /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SettingsView.swift"; path = "LeadFlowCRM/Views/Settings/SettingsView.swift"; sourceTree = SOURCE_ROOT; };
+		59E007D12DD3AF58FDD51157 /* LeadFlowCRMTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LeadFlowCRMTests.swift"; path = "LeadFlowCRMTests/LeadFlowCRMTests.swift"; sourceTree = SOURCE_ROOT; };
+		86BE5228102BBE430BCEEA46 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = "Assets.xcassets"; path = "LeadFlowCRM/Assets.xcassets"; sourceTree = SOURCE_ROOT; };
+		F0D0C990897D06B703CED37B /* LeadFlowCRM.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = "LeadFlowCRM.entitlements"; path = "LeadFlowCRM/App/LeadFlowCRM.entitlements"; sourceTree = SOURCE_ROOT; };
+		8BCD5BC4CDFDF0918087C782 /* LeadFlowCRM.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "LeadFlowCRM.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		F219C0274590DA45E4BEF1EA /* LeadFlowCRMTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "LeadFlowCRMTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0C7F27D735ED0D86190305F0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				62F7A4DCEB2D2F0D4AC8BFCC /* CoreXLSX in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4A675AF9B1361023D153D34C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		7AF187EE3E57BE52B3C05D55 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				2911801FC79C39A94B11B322 /* AppState.swift */,
+				93673BBF247A4758BA532F8F /* LeadFlowCRMApp.swift */,
+				F0D0C990897D06B703CED37B /* LeadFlowCRM.entitlements */,
+			);
+			name = "App";
+			sourceTree = "<group>";
+		};
+		19CFB13D95297307D5CAC126 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				D256A6DD7F6CF61E388BDCF4 /* AppSettings.swift */,
+				19EBA39980F0FF8C79AB8689 /* CallLog.swift */,
+				CF16BAC15D8CFB0C41589C69 /* Enums.swift */,
+				DB48A8A032420328F781D6B2 /* FollowUp.swift */,
+				C3FDFA59E268C5CC6C61E591 /* Installment.swift */,
+				63D0D12E2F8761466389E19C /* Lead.swift */,
+				18B57BC711D4BA99243A72CE /* Payment.swift */,
+				4A8C6F04C04C6D6D5889B6AC /* Sale.swift */,
+			);
+			name = "Models";
+			sourceTree = "<group>";
+		};
+		638DA114F36AC04133368B9D /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				50C7CB8A2E9DF96A5F98FB6B /* BackupService.swift */,
+				DCC3878F6A36C4E752094B4F /* CSVParser.swift */,
+				44E0D1B829DECC7AA54547DF /* ExcelBackupService.swift */,
+				05F4118B4957128F65E3D87A /* MacFilePicker.swift */,
+				230FA8C01B224CF3B047628C /* NotificationService.swift */,
+				DCA14BF5B5813CC91EA8B3C5 /* ReportService.swift */,
+				E1F2A3B4C5D60718293A4B5C /* InvoiceGeneratorService.swift */,
+				4B92CE1A500B58427557311A /* SpreadsheetImportService.swift */,
+			);
+			name = "Services";
+			sourceTree = "<group>";
+		};
+		5BDDC60F3D8A0573FED2AEFE /* Utilities */ = {
+			isa = PBXGroup;
+			children = (
+				7D142A682EA7A4AB7E8B86F1 /* AEDCurrency.swift */,
+				7059AAA48EEC01D78C35CCB6 /* DubaiCalendar.swift */,
+				CDBEF24F56BDCF89CCA7C757 /* PhoneNumberNormalizer.swift */,
+			);
+			name = "Utilities";
+			sourceTree = "<group>";
+		};
+		C24D27EFA325C16840E8737B /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				ED31F719813A2A24EAE1211A /* Calls */,
+				ECFCE919D377CF68D8749E1A /* Components */,
+				43A6C243C23E38D3867D3E62 /* Dashboard */,
+				8E88C622D23D3DD2098DA3D9 /* FollowUps */,
+				C1D2E3F405162738495A6B7C /* Clients */,
+				F6A7B8C9D0E10718293A4B5C /* Prospects */,
+				1D5BEF71DD05F3C367FE1207 /* Leads */,
+				8DA13F693C03FAF1DC27D304 /* Reports */,
+				F1A2B3C4D5E60718293A4B5C /* Invoices */,
+				42E67A24C73EC6B7B73C4E0B /* Sales */,
+				022F69CCB1FC5BE30DA669FF /* Settings */,
+				E674224B66CD6145982EA42F /* ContentView.swift */,
+			);
+			name = "Views";
+			sourceTree = "<group>";
+		};
+		ED31F719813A2A24EAE1211A /* Calls */ = {
+			isa = PBXGroup;
+			children = (
+				888F8D42D2ADFA3966A23798 /* CallsView.swift */,
+				B0247E91E093F46DB54BD567 /* LogCallSheet.swift */,
+			);
+			name = "Calls";
+			sourceTree = "<group>";
+		};
+		ECFCE919D377CF68D8749E1A /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				091983AD376E91705C07E8E1 /* SearchableLeadPicker.swift */,
+				017CA0E0AA71B685E04152C6 /* StatusBadges.swift */,
+				8BAE027B4940260678CD27E5 /* ToastBanner.swift */,
+			);
+			name = "Components";
+			sourceTree = "<group>";
+		};
+		43A6C243C23E38D3867D3E62 /* Dashboard */ = {
+			isa = PBXGroup;
+			children = (
+				B3BAF399DBFB22C54570F224 /* DashboardView.swift */,
+			);
+			name = "Dashboard";
+			sourceTree = "<group>";
+		};
+		8E88C622D23D3DD2098DA3D9 /* FollowUps */ = {
+			isa = PBXGroup;
+			children = (
+				7006AF4E0F8AC27EFF7B6B6F /* FollowUpFormSheet.swift */,
+				395790C49FE8C16BB0177AF1 /* FollowUpsView.swift */,
+			);
+			name = "FollowUps";
+			sourceTree = "<group>";
+		};
+		C1D2E3F405162738495A6B7C /* Clients */ = {
+			isa = PBXGroup;
+			children = (
+				B1C2D3E4F5061728394A5B6C /* ClientsView.swift */,
+			);
+			name = "Clients";
+			sourceTree = "<group>";
+		};
+		F6A7B8C9D0E10718293A4B5C /* Prospects */ = {
+			isa = PBXGroup;
+			children = (
+				E5F6A7B8C9D00718293A4B5C /* ProspectsView.swift */,
+			);
+			name = "Prospects";
+			sourceTree = "<group>";
+		};
+		1D5BEF71DD05F3C367FE1207 /* Leads */ = {
+			isa = PBXGroup;
+			children = (
+				A559A53FB1C1FA3B975D210A /* LeadDetailView.swift */,
+				FFB4F0C4876B9F4A8ACFCFDD /* LeadFormSheet.swift */,
+				8FB814ADA79416072FCDBDBD /* LeadImportSheet.swift */,
+				C9B37D64BDF332A282423342 /* LeadsListView.swift */,
+			);
+			name = "Leads";
+			sourceTree = "<group>";
+		};
+		8DA13F693C03FAF1DC27D304 /* Reports */ = {
+			isa = PBXGroup;
+			children = (
+				87F988F8F31AD7193AE3DC04 /* ReportsView.swift */,
+			);
+			name = "Reports";
+			sourceTree = "<group>";
+		};
+		F1A2B3C4D5E60718293A4B5C /* Invoices */ = {
+			isa = PBXGroup;
+			children = (
+				E2F3A4B5C6D70718293A4B5C /* InvoicePreviewSheet.swift */,
+			);
+			name = "Invoices";
+			sourceTree = "<group>";
+		};
+		42E67A24C73EC6B7B73C4E0B /* Sales */ = {
+			isa = PBXGroup;
+			children = (
+				4E8751E53A4A21ACFA443E6D /* CreateSaleSheet.swift */,
+				7022F8C873C8C8ABF94C21B0 /* RecordPaymentSheet.swift */,
+				37CBAA9D21D8526C077ECFFF /* SaleDetailView.swift */,
+				14D171923029E18A1645C6C4 /* SalesPaymentsView.swift */,
+				E4F5A6B7C8D90718293A4B5C /* SalesView.swift */,
+			);
+			name = "Sales";
+			sourceTree = "<group>";
+		};
+		022F69CCB1FC5BE30DA669FF /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				9A4B288C4B480A15F71D452E /* SettingsView.swift */,
+			);
+			name = "Settings";
+			sourceTree = "<group>";
+		};
+		089678462A0638B11276BB67 /* LeadFlowCRM */ = {
+			isa = PBXGroup;
+			children = (
+				86BE5228102BBE430BCEEA46,
+				7AF187EE3E57BE52B3C05D55,
+				19CFB13D95297307D5CAC126,
+				638DA114F36AC04133368B9D,
+				5BDDC60F3D8A0573FED2AEFE,
+				C24D27EFA325C16840E8737B,
+			);
+			name = "LeadFlowCRM";
+			sourceTree = "<group>";
+		};
+		AC8661CDE8A3ED61F4548FC1 /* LeadFlowCRMTests */ = {
+			isa = PBXGroup;
+			children = (
+				59E007D12DD3AF58FDD51157 /* LeadFlowCRMTests.swift */,
+			);
+			name = "LeadFlowCRMTests";
+			sourceTree = "<group>";
+		};
+		328EC33DF3954DC9B83FA285 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				8BCD5BC4CDFDF0918087C782 /* LeadFlowCRM.app */,
+				F219C0274590DA45E4BEF1EA /* LeadFlowCRMTests.xctest */,
+			);
+			name = "Products";
+			sourceTree = "<group>";
+		};
+		E50290A24C49A459B43487C5 = {
+			isa = PBXGroup;
+			children = (
+				089678462A0638B11276BB67 /* LeadFlowCRM */,
+				AC8661CDE8A3ED61F4548FC1 /* LeadFlowCRMTests */,
+				328EC33DF3954DC9B83FA285 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		C13732C8E715C9BEE4FA51C9 /* LeadFlowCRM */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A296CF4B7E708AB4E80076A9 /* Build configuration list for PBXNativeTarget "LeadFlowCRM" */;
+			buildPhases = (
+				78FA0473450BEAD0DB82E3CF /* Sources */,
+				0C7F27D735ED0D86190305F0 /* Frameworks */,
+				FE3A9AA62E912D99594D3F9E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LeadFlowCRM;
+			packageProductDependencies = (
+				AC5308C27A67A57D2CA8CD66 /* CoreXLSX */,
+			);
+			productName = LeadFlowCRM;
+			productReference = 8BCD5BC4CDFDF0918087C782 /* LeadFlowCRM.app */;
+			productType = "com.apple.product-type.application";
+		};
+		64BCB755386F844C96A2A5B0 /* LeadFlowCRMTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BBD1A4309DD6635F34F23AFF /* Build configuration list for PBXNativeTarget "LeadFlowCRMTests" */;
+			buildPhases = (
+				404CA01F755C58722EDD73EB /* Sources */,
+				4A675AF9B1361023D153D34C /* Frameworks */,
+				505FFA93A7FB229B699300E7 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				87F75CA355C5294767588B49 /* PBXTargetDependency */,
+			);
+			name = LeadFlowCRMTests;
+			productName = LeadFlowCRMTests;
+			productReference = F219C0274590DA45E4BEF1EA /* LeadFlowCRMTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		98F54143AB4E86B28C3AFEE0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 41A2CC2D5321B7BB2E956CA5 /* Build configuration list for PBXProject "LeadFlowCRM" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = E50290A24C49A459B43487C5;
+			packageReferences = (
+				DCF0B7B56F4C69CBEAEA3BE2 /* XCRemoteSwiftPackageReference "CoreXLSX" */,
+			);
+			productRefGroup = 328EC33DF3954DC9B83FA285 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C13732C8E715C9BEE4FA51C9 /* LeadFlowCRM */,
+				64BCB755386F844C96A2A5B0 /* LeadFlowCRMTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		FE3A9AA62E912D99594D3F9E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9C1B7E3CA2C50FB6B9DA9182 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		505FFA93A7FB229B699300E7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		78FA0473450BEAD0DB82E3CF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				05E7CDE02F6F8D1135F06CB4 /* AppState.swift in Sources */,
+				587A386624D2E6B55BB43A3B /* LeadFlowCRMApp.swift in Sources */,
+				D49851B43AD28B051AB045E0 /* AppSettings.swift in Sources */,
+				578D8948F868AE3D35585589 /* CallLog.swift in Sources */,
+				CD749F51D098451F74CFB30F /* Enums.swift in Sources */,
+				19E477AC1D745859937C312B /* FollowUp.swift in Sources */,
+				3117FFE4DACE983A14AB079F /* Installment.swift in Sources */,
+				0A4C122D4CC5D7F3D5A677E2 /* Lead.swift in Sources */,
+				594AF7EB4D94336D0C6009AD /* Payment.swift in Sources */,
+				927873A5A0F99312FD1C8124 /* Sale.swift in Sources */,
+				FBD4A5C5CFF07E208B0FD6C1 /* BackupService.swift in Sources */,
+				F104B332BDBBEA0F985D809C /* CSVParser.swift in Sources */,
+				32D71BD40487536EE8EEF579 /* ExcelBackupService.swift in Sources */,
+				C33F0BE1098380D57E7FBDAC /* MacFilePicker.swift in Sources */,
+				B15A64DE43DC91A420EE0534 /* NotificationService.swift in Sources */,
+				9A7BE0D9FEFBE74EC5998CB7 /* ReportService.swift in Sources */,
+				D1E2F3A4B5C60718293A4B5C /* InvoiceGeneratorService.swift in Sources */,
+				728CEE0D23B56EE8D063526E /* SpreadsheetImportService.swift in Sources */,
+				807CD294E2F860035E77FFCF /* AEDCurrency.swift in Sources */,
+				856951778C92E26D65755906 /* DubaiCalendar.swift in Sources */,
+				1D5B605F91018215823C654A /* PhoneNumberNormalizer.swift in Sources */,
+				E5308A1AEDF49D845E6851BE /* CallsView.swift in Sources */,
+				8007D48AC7552E3837A0F508 /* LogCallSheet.swift in Sources */,
+				00DC190BE61D046395AC265B /* SearchableLeadPicker.swift in Sources */,
+				B0E21685EB93AF307AEA51AF /* StatusBadges.swift in Sources */,
+				4DC4DC07CB75FAFE5EBDDD29 /* ToastBanner.swift in Sources */,
+				4BA8AA8855A40F7AF44EA79D /* ContentView.swift in Sources */,
+				A91B7F14CE5C4B9E797B8BF2 /* DashboardView.swift in Sources */,
+				02BD5FBE3215095CDFB6AE3E /* FollowUpFormSheet.swift in Sources */,
+				D2FF6C8BF4534A4DAA67132C /* FollowUpsView.swift in Sources */,
+				03DE9CF25EDC29EC9150BAB4 /* LeadDetailView.swift in Sources */,
+				4F800B1391ADE5C23B9E9B6B /* LeadFormSheet.swift in Sources */,
+				39568BB4883514E1BFF00499 /* LeadImportSheet.swift in Sources */,
+				0DC4E7F3F479F793050902CC /* LeadsListView.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* ClientsView.swift in Sources */,
+				BDBB14880FF9E331F76517D2 /* ReportsView.swift in Sources */,
+				D2E3F4A5B6C70718293A4B5C /* InvoicePreviewSheet.swift in Sources */,
+				DDE44C6E5F3B899180F62F6C /* CreateSaleSheet.swift in Sources */,
+				C9E0266BA9FED386406E7F5E /* RecordPaymentSheet.swift in Sources */,
+				51403D7ADD9E3502F3673CDB /* SaleDetailView.swift in Sources */,
+				50DDB2646EFCAB00070EF440 /* SalesPaymentsView.swift in Sources */,
+				F4A5B6C7D8E90718293A4B5C /* SalesView.swift in Sources */,
+				F5A6B7C8D9E00718293A4B5C /* ProspectsView.swift in Sources */,
+				7B922AA9A64B28FDA1FB38EE /* SettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		404CA01F755C58722EDD73EB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EF09AEEB9F46D3512E4FE607 /* LeadFlowCRMTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		87F75CA355C5294767588B49 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C13732C8E715C9BEE4FA51C9 /* LeadFlowCRM */;
+			targetProxy = 632419BB7A8167FC1F5E9CA0 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		D08DD63EED508AD30D0CB0B4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		811CB99F7A296F7846C18A7F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		E9B2E96ABC5F6856F2BE79CF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = LeadFlowCRM/App/LeadFlowCRM.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "LeadFlow CRM";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.leadflow.crm;
+				PRODUCT_NAME = LeadFlowCRM;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		5A8C91857F674E16E2724F47 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = LeadFlowCRM/App/LeadFlowCRM.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "LeadFlow CRM";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.leadflow.crm;
+				PRODUCT_NAME = LeadFlowCRM;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		FCB48D8F88BCDB0ED9FADFD7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.leadflow.crm.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LeadFlowCRM.app/Contents/MacOS/LeadFlowCRM";
+			};
+			name = Debug;
+		};
+		942EEBBACD6C88CAE7F29B29 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.leadflow.crm.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LeadFlowCRM.app/Contents/MacOS/LeadFlowCRM";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		41A2CC2D5321B7BB2E956CA5 /* Build configuration list for PBXProject "LeadFlowCRM" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D08DD63EED508AD30D0CB0B4 /* Debug */,
+				811CB99F7A296F7846C18A7F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A296CF4B7E708AB4E80076A9 /* Build configuration list for PBXNativeTarget "LeadFlowCRM" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E9B2E96ABC5F6856F2BE79CF /* Debug */,
+				5A8C91857F674E16E2724F47 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BBD1A4309DD6635F34F23AFF /* Build configuration list for PBXNativeTarget "LeadFlowCRMTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FCB48D8F88BCDB0ED9FADFD7 /* Debug */,
+				942EEBBACD6C88CAE7F29B29 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		DCF0B7B56F4C69CBEAEA3BE2 /* XCRemoteSwiftPackageReference "CoreXLSX" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/CoreOffice/CoreXLSX.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.14.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AC5308C27A67A57D2CA8CD66 /* CoreXLSX */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DCF0B7B56F4C69CBEAEA3BE2 /* XCRemoteSwiftPackageReference "CoreXLSX" */;
+			productName = CoreXLSX;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+}
