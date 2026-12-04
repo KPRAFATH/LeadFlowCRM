@@ -392,54 +392,51 @@ final class SoftwareUpdateService {
         request.setValue("LeadFlowCRM/\(currentVersion)", forHTTPHeaderField: "User-Agent")
 
         do {
+            let info: SoftwareUpdateInfo
             let (data, response) = try await URLSession.shared.data(for: request)
-            guard let http = response as? HTTPURLResponse else {
-                if !silent { errorMessage = "No response from update server." }
-                return
+            if let http = response as? HTTPURLResponse,
+               (200...299).contains(http.statusCode),
+               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                let tagName = json["tag_name"] as? String ?? ""
+                let latestVersion = Self.stripVersionPrefix(tagName)
+                guard !latestVersion.isEmpty else {
+                    if !silent { errorMessage = "Latest update is missing a version tag." }
+                    return
+                }
+                let assets = json["assets"] as? [[String: Any]] ?? []
+                let macAsset = Self.selectMacOSAsset(from: assets)
+                let isNewer = Self.compareVersions(latestVersion, currentVersion) > 0
+                info = SoftwareUpdateInfo(
+                    currentVersion: currentVersion,
+                    latestVersion: latestVersion,
+                    releaseName: (json["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "LeadFlow CRM v\(latestVersion)",
+                    releaseNotes: json["body"] as? String ?? "",
+                    publishedAt: json["published_at"] as? String ?? "",
+                    updateAvailable: isNewer,
+                    assetName: macAsset?["name"] as? String ?? "",
+                    assetSize: (macAsset?["size"] as? NSNumber)?.int64Value ?? 0,
+                    downloadURL: macAsset?["browser_download_url"] as? String ?? ""
+                )
+            } else {
+                // Fallback to GitHub web release endpoint to avoid API rate limits (HTTP 403)
+                guard let fallbackInfo = try await fetchLatestReleaseFromWeb() else {
+                    let statusCode = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    if !silent {
+                        errorMessage = statusCode == 404
+                            ? "No published updates found yet."
+                            : "Could not reach update server (HTTP \(statusCode))."
+                    }
+                    return
+                }
+                info = fallbackInfo
             }
-            if http.statusCode == 404 {
-                if !silent { errorMessage = "No published updates found yet." }
-                return
-            }
-            if http.statusCode == 403 {
-                if !silent { errorMessage = "Update server rate limit reached. Please try again shortly." }
-                return
-            }
-            guard (200...299).contains(http.statusCode),
-                  let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                if !silent { errorMessage = "Could not reach update server (HTTP \(http.statusCode))." }
-                return
-            }
-
-            let tagName = json["tag_name"] as? String ?? ""
-            let latestVersion = Self.stripVersionPrefix(tagName)
-            guard !latestVersion.isEmpty else {
-                if !silent { errorMessage = "Latest update is missing a version tag." }
-                return
-            }
-
-            let assets = json["assets"] as? [[String: Any]] ?? []
-            let macAsset = Self.selectMacOSAsset(from: assets)
-            let isNewer = Self.compareVersions(latestVersion, currentVersion) > 0
-
-            let info = SoftwareUpdateInfo(
-                currentVersion: currentVersion,
-                latestVersion: latestVersion,
-                releaseName: (json["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "LeadFlow CRM v\(latestVersion)",
-                releaseNotes: json["body"] as? String ?? "",
-                publishedAt: json["published_at"] as? String ?? "",
-                updateAvailable: isNewer,
-                assetName: macAsset?["name"] as? String ?? "",
-                assetSize: (macAsset?["size"] as? NSNumber)?.int64Value ?? 0,
-                downloadURL: macAsset?["browser_download_url"] as? String ?? ""
-            )
 
             latestInfo = info
             errorMessage = nil
             settings.lastUpdateCheckISO = ISO8601DateFormatter().string(from: Date())
 
-            if isNewer {
-                statusMessage = "Update v\(latestVersion) is available."
+            if info.updateAvailable {
+                statusMessage = "Update v\(info.latestVersion) is available."
                 if silent {
                     showUpdatePrompt = true
                 }
@@ -451,6 +448,71 @@ final class SoftwareUpdateService {
                 errorMessage = "Update check failed: \(error.localizedDescription)"
             }
         }
+    }
+
+    private func fetchLatestReleaseFromWeb() async throws -> SoftwareUpdateInfo? {
+        guard let latestURL = URL(string: "https://github.com/\(Self.repoOwner)/\(Self.repoName)/releases/latest") else {
+            return nil
+        }
+        var req = URLRequest(url: latestURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue("LeadFlowCRM/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+
+        let (data, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let tagName = json["tag_name"] as? String else {
+            return nil
+        }
+
+        let latestVersion = Self.stripVersionPrefix(tagName)
+        guard !latestVersion.isEmpty else { return nil }
+
+        var assetName = "\(Self.repoName)-\(latestVersion).dmg"
+        var downloadURL = "https://github.com/\(Self.repoOwner)/\(Self.repoName)/releases/download/\(tagName)/\(assetName)"
+
+        if let assetsURL = URL(string: "https://github.com/\(Self.repoOwner)/\(Self.repoName)/releases/expanded_assets/\(tagName)") {
+            var assetsReq = URLRequest(url: assetsURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+            assetsReq.setValue("LeadFlowCRM/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+            if let (htmlData, assetsResp) = try? await URLSession.shared.data(for: assetsReq),
+               let assetsHTTP = assetsResp as? HTTPURLResponse,
+               (200...299).contains(assetsHTTP.statusCode),
+               let html = String(data: htmlData, encoding: .utf8) {
+                let pattern = #"href="(/[^"]+/releases/download/[^"]+\.(?:dmg|zip|pkg))""#
+                if let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) {
+                    let nsHTML = html as NSString
+                    let matches = regex.matches(in: html, range: NSRange(location: 0, length: nsHTML.length))
+                    let discoveredAssets: [[String: Any]] = matches.compactMap { match in
+                        guard match.numberOfRanges > 1 else { return nil }
+                        let href = nsHTML.substring(with: match.range(at: 1))
+                        let name = URL(fileURLWithPath: href).lastPathComponent
+                        return [
+                            "name": name,
+                            "browser_download_url": "https://github.com\(href)"
+                        ]
+                    }
+                    if let best = Self.selectMacOSAsset(from: discoveredAssets),
+                       let bestName = best["name"] as? String,
+                       let bestURL = best["browser_download_url"] as? String {
+                        assetName = bestName
+                        downloadURL = bestURL
+                    }
+                }
+            }
+        }
+
+        let isNewer = Self.compareVersions(latestVersion, currentVersion) > 0
+        return SoftwareUpdateInfo(
+            currentVersion: currentVersion,
+            latestVersion: latestVersion,
+            releaseName: "LeadFlow CRM v\(latestVersion)",
+            releaseNotes: "",
+            publishedAt: "",
+            updateAvailable: isNewer,
+            assetName: assetName,
+            assetSize: 0,
+            downloadURL: downloadURL
+        )
     }
 
     func downloadAndInstallUpdate(context: ModelContext, appState: AppState) async {
