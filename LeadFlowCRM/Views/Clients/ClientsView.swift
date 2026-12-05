@@ -5,6 +5,7 @@ struct ClientsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AppState.self) private var appState
     @Environment(NotificationService.self) private var notificationService
+    @Environment(AuthSession.self) private var authSession
 
     @Query(sort: \Lead.createdAt, order: .reverse) private var leads: [Lead]
 
@@ -13,7 +14,7 @@ struct ClientsView: View {
     ]
 
     private var clients: [Lead] {
-        leads.filter(\.isClient)
+        leads.filter { $0.isClient && (authSession.currentUser?.canViewLead($0) ?? true) }
     }
 
     private var filteredClients: [Lead] {

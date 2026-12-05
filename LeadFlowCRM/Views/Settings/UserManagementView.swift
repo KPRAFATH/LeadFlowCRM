@@ -8,6 +8,7 @@ struct UserManagementView: View {
     @Query(sort: \CRMUser.name) private var users: [CRMUser]
     @State private var editingUser: CRMUser?
     @State private var showingEditor = false
+    @State private var showingLeadAllocation = false
     @State private var deletingUser: CRMUser?
     @State private var errorMessage: String?
 
@@ -25,7 +26,7 @@ struct UserManagementView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(user.name).font(.headline)
-                            Text("\(user.position) · \(user.userID) · \(user.isAdmin ? "Administrator" : "User")")
+                            Text("\(user.position) · \(user.userID) · \(user.isAdmin ? "Administrator" : "User")\(user.canImportLeads && !user.isAdmin ? " · Lead Upload" : "")")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
@@ -42,6 +43,10 @@ struct UserManagementView: View {
             if let errorMessage { Text(errorMessage).foregroundStyle(.red).padding() }
             Divider()
             HStack {
+                Button("Allocate Leads") {
+                    showingLeadAllocation = true
+                }
+                .buttonStyle(.bordered)
                 Spacer()
                 Button("Add User") {
                     editingUser = nil
@@ -54,6 +59,9 @@ struct UserManagementView: View {
         .frame(width: 680, height: 550)
         .sheet(isPresented: $showingEditor) {
             UserEditorView(user: editingUser)
+        }
+        .sheet(isPresented: $showingLeadAllocation) {
+            LeadAllocationView()
         }
         .confirmationDialog("Delete this user?", isPresented: Binding(
             get: { deletingUser != nil }, set: { if !$0 { deletingUser = nil } }
@@ -86,6 +94,7 @@ private struct UserEditorView: View {
     @State private var password = ""
     @State private var savePassword = false
     @State private var isAdmin: Bool
+    @State private var canUploadLeads: Bool
     @State private var permissions: Set<SidebarItem>
     @State private var errorMessage: String?
 
@@ -95,6 +104,7 @@ private struct UserEditorView: View {
         _position = State(initialValue: user?.position ?? "")
         _userID = State(initialValue: user?.userID ?? "")
         _isAdmin = State(initialValue: user?.isAdmin ?? false)
+        _canUploadLeads = State(initialValue: user?.canUploadLeads ?? false)
         _permissions = State(initialValue: user?.permissions ?? [])
     }
 
@@ -130,6 +140,13 @@ private struct UserEditorView: View {
                     }
                     if isAdmin { Text("Administrators can access every section and manage users.").foregroundStyle(.secondary) }
                 }
+                Section("Lead Access") {
+                    Toggle("Allow Lead Upload / Import (Excel / CSV)", isOn: Binding(
+                        get: { isAdmin || canUploadLeads },
+                        set: { canUploadLeads = $0 }
+                    ))
+                    .disabled(isAdmin)
+                }
             }
             .formStyle(.grouped)
             if let errorMessage { Text(errorMessage).foregroundStyle(.red).padding(.horizontal) }
@@ -162,12 +179,13 @@ private struct UserEditorView: View {
             return
         }
         do {
-            let account = user ?? CRMUser(name: name, position: position, userID: normalizedID, isAdmin: isAdmin, permissions: permissions)
+            let account = user ?? CRMUser(name: name, position: position, userID: normalizedID, isAdmin: isAdmin, canUploadLeads: canUploadLeads, permissions: permissions)
             if user == nil || !password.isEmpty { try account.setPassword(password) }
             account.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
             account.position = position.trimmingCharacters(in: .whitespacesAndNewlines)
             account.userID = normalizedID
             account.isAdmin = isAdmin
+            account.canUploadLeads = isAdmin ? true : canUploadLeads
             account.permissions = permissions
             if user == nil { modelContext.insert(account) }
             try modelContext.save()
@@ -183,5 +201,155 @@ private struct UserEditorView: View {
             modelContext.rollback()
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+struct LeadAllocationView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    @Query(sort: \CRMUser.name) private var users: [CRMUser]
+    @Query(sort: \Lead.createdAt, order: .reverse) private var leads: [Lead]
+
+    @State private var selectedUserID = ""
+    @State private var filterMode: AllocationFilter = .unassigned
+    @State private var searchText = ""
+    @State private var selectedLeadIDs: Set<UUID> = []
+    @State private var statusMessage: String?
+
+    enum AllocationFilter: String, CaseIterable, Identifiable {
+        case unassigned = "Unassigned"
+        case pool = "Leads Pool"
+        case allActive = "All Active"
+        var id: String { rawValue }
+    }
+
+    private var filteredLeads: [Lead] {
+        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return leads.filter { lead in
+            guard lead.status != .lost && !lead.isClient else { return false }
+            switch filterMode {
+            case .unassigned:
+                if !lead.assignedUserID.isEmpty { return false }
+            case .pool:
+                if !lead.isInLeadsPool { return false }
+            case .allActive:
+                break
+            }
+            if !q.isEmpty && !SearchableLeadPicker.matches(lead, query: q) { return false }
+            return true
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Lead Allocation").font(.title2.bold())
+                Spacer()
+                Button("Done") { dismiss() }
+            }
+            .padding()
+            Divider()
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    Picker("Assign To", selection: $selectedUserID) {
+                        Text("Unassigned").tag("")
+                        ForEach(users) { user in
+                            Text("\(user.name) (\(user.userID))").tag(user.userID)
+                        }
+                    }
+                    .frame(maxWidth: 280)
+
+                    Picker("Filter", selection: $filterMode) {
+                        ForEach(AllocationFilter.allCases) { mode in
+                            Text(mode.rawValue).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+
+                HStack {
+                    TextField("Search leads by name, phone, source...", text: $searchText)
+                        .textFieldStyle(.roundedBorder)
+                    Button("Select All (\(filteredLeads.count))") {
+                        selectedLeadIDs = Set(filteredLeads.map(\.id))
+                    }
+                    .disabled(filteredLeads.isEmpty)
+                    Button("Clear") {
+                        selectedLeadIDs.removeAll()
+                    }
+                    .disabled(selectedLeadIDs.isEmpty)
+                }
+            }
+            .padding()
+
+            Divider()
+
+            List {
+                ForEach(filteredLeads) { lead in
+                    HStack {
+                        Toggle(isOn: Binding(
+                            get: { selectedLeadIDs.contains(lead.id) },
+                            set: { on in
+                                if on { selectedLeadIDs.insert(lead.id) } else { selectedLeadIDs.remove(lead.id) }
+                            }
+                        )) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(lead.name).font(.headline)
+                                Text("\(lead.phoneNumber) · \(lead.leadSource.isEmpty ? "No Source" : lead.leadSource) · Assigned: \(lead.assignedUserName.isEmpty ? "Unassigned" : lead.assignedUserName)")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .toggleStyle(.checkbox)
+                    }
+                }
+            }
+
+            if let statusMessage {
+                Text(statusMessage)
+                    .font(.callout)
+                    .foregroundStyle(.green)
+                    .padding(.horizontal)
+                    .padding(.top, 6)
+            }
+
+            Divider()
+            HStack {
+                Text("\(selectedLeadIDs.count) selected")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Allocate Selected") {
+                    allocateSelected()
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(selectedLeadIDs.isEmpty)
+            }
+            .padding()
+        }
+        .frame(width: 720, height: 600)
+        .onAppear {
+            if selectedUserID.isEmpty, let firstStaff = users.first(where: { !$0.isAdmin }) ?? users.first {
+                selectedUserID = firstStaff.userID
+            }
+        }
+    }
+
+    private func allocateSelected() {
+        let targetUser = users.first(where: { $0.userID == selectedUserID })
+        let targetID = targetUser?.userID ?? ""
+        let targetName = targetUser?.name ?? ""
+        var count = 0
+        for lead in leads where selectedLeadIDs.contains(lead.id) {
+            lead.assignedUserID = targetID
+            lead.assignedUserName = targetName
+            count += 1
+        }
+        try? modelContext.save()
+        selectedLeadIDs.removeAll()
+        statusMessage = targetID.isEmpty
+            ? "Unassigned \(count) lead(s)."
+            : "Allocated \(count) lead(s) to \(targetName)."
     }
 }

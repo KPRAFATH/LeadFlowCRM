@@ -5,6 +5,9 @@ struct LeadFormSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(AppState.self) private var appState
+    @Environment(AuthSession.self) private var authSession
+
+    @Query(sort: \CRMUser.name) private var users: [CRMUser]
 
     let existingLead: Lead?
 
@@ -19,6 +22,7 @@ struct LeadFormSheet: View {
     @State private var leadSource = ""
     @State private var productOrService = ""
     @State private var status: LeadStatus = .newUncalled
+    @State private var assignedUserID = ""
     @State private var createdAt = Date()
     @State private var notes = ""
 
@@ -78,6 +82,14 @@ struct LeadFormSheet: View {
                         DatePicker("Created Date", selection: $createdAt, displayedComponents: [.date, .hourAndMinute])
                             .environment(\.timeZone, DubaiCalendar.timeZone)
                     }
+                    if authSession.currentUser?.isAdmin == true {
+                        Picker("Assigned To", selection: $assignedUserID) {
+                            Text("Unassigned").tag("")
+                            ForEach(users) { user in
+                                Text("\(user.name) (\(user.userID))").tag(user.userID)
+                            }
+                        }
+                    }
                 }
 
                 Section("Notes") {
@@ -119,8 +131,11 @@ struct LeadFormSheet: View {
                 leadSource = lead.leadSource
                 productOrService = lead.productOrService
                 status = lead.status
+                assignedUserID = lead.assignedUserID
                 createdAt = lead.createdAt
                 notes = lead.notes
+            } else if let current = authSession.currentUser, !current.isAdmin {
+                assignedUserID = current.userID
             }
         }
         .confirmationDialog(
@@ -240,6 +255,11 @@ struct LeadFormSheet: View {
             }
             lead.createdAt = createdAt
             lead.notes = notes
+            if authSession.currentUser?.isAdmin == true {
+                let target = users.first(where: { $0.userID == assignedUserID })
+                lead.assignedUserID = target?.userID ?? ""
+                lead.assignedUserName = target?.name ?? ""
+            }
             try? modelContext.save()
             if !wasClient && lead.isClient {
                 if appState.selectedLeadID == lead.id { appState.selectedLeadID = nil }
@@ -258,6 +278,7 @@ struct LeadFormSheet: View {
                 appState.showToast(lead.isClient ? "Customer updated." : (lead.isProspect ? "Prospect updated." : "Lead updated."))
             }
         } else {
+            let target = users.first(where: { $0.userID == assignedUserID })
             let lead = Lead(
                 name: name,
                 phoneNumber: phoneNumber,
@@ -271,6 +292,8 @@ struct LeadFormSheet: View {
                 productOrService: productOrService,
                 notes: notes,
                 status: status,
+                assignedUserID: target?.userID ?? assignedUserID,
+                assignedUserName: target?.name ?? (authSession.currentUser?.isAdmin == false ? authSession.currentUser?.name ?? "" : ""),
                 createdAt: createdAt
             )
             modelContext.insert(lead)

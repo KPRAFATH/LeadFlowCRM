@@ -13,16 +13,18 @@ final class CRMUser {
     var name: String
     var position: String
     var isAdmin: Bool
+    var canUploadLeads: Bool = false
     var permissionsRaw: String
     private var passwordSalt: Data
     private var passwordHash: Data
     var credentialVersion: Data { passwordSalt }
 
-    init(name: String, position: String, userID: String, isAdmin: Bool, permissions: Set<SidebarItem>) {
+    init(name: String, position: String, userID: String, isAdmin: Bool, canUploadLeads: Bool = false, permissions: Set<SidebarItem>) {
         self.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         self.position = position.trimmingCharacters(in: .whitespacesAndNewlines)
         self.userID = Self.normalizedID(userID)
         self.isAdmin = isAdmin
+        self.canUploadLeads = isAdmin ? true : canUploadLeads
         self.permissionsRaw = permissions.map(\.rawValue).sorted().joined(separator: "|")
         self.passwordSalt = Data()
         self.passwordHash = Data()
@@ -35,6 +37,14 @@ final class CRMUser {
     var permissions: Set<SidebarItem> {
         get { Set(permissionsRaw.split(separator: "|").compactMap { SidebarItem(rawValue: String($0)) }) }
         set { permissionsRaw = newValue.map(\.rawValue).sorted().joined(separator: "|") }
+    }
+
+    var canImportLeads: Bool {
+        isAdmin || (canAccess(.leads) && canUploadLeads)
+    }
+
+    func canViewLead(_ lead: Lead) -> Bool {
+        isAdmin || lead.assignedUserID == userID
     }
 
     func canAccess(_ item: SidebarItem) -> Bool {

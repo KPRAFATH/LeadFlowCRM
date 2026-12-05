@@ -498,6 +498,7 @@ tr:last-child td { border-bottom: none; }
   box-shadow: var(--shadow-lg);
   z-index: 200;
 }
+.toast.error { background: var(--red); }
 
 .mobile-only { display: none; }
 @media (max-width: 900px) {

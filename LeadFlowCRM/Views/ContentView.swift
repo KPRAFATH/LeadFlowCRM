@@ -11,27 +11,32 @@ struct ContentView: View {
     @Query private var followUps: [FollowUp]
     @Query private var sales: [Sale]
 
+    private func isVisibleLead(_ lead: Lead?) -> Bool {
+        guard let lead else { return authSession.currentUser?.isAdmin ?? true }
+        return authSession.currentUser?.canViewLead(lead) ?? true
+    }
+
     private var uncalledCount: Int {
-        leads.filter { $0.isInLeadsPool && $0.noAnswerCount > 0 }.count
+        leads.filter { $0.isInLeadsPool && $0.noAnswerCount > 0 && isVisibleLead($0) }.count
     }
 
     private var prospectsCount: Int {
-        leads.filter(\.isProspect).count
+        leads.filter { $0.isProspect && isVisibleLead($0) }.count
     }
 
     private var dueAndOverdueFollowUpsCount: Int {
         let now = Date()
-        return followUps.filter { !$0.notes.hasPrefix("[Meeting]") && ($0.isOverdue(reference: now) || $0.isDueToday(reference: now)) }.count
+        return followUps.filter { !$0.notes.hasPrefix("[Meeting]") && isVisibleLead($0.lead) && ($0.isOverdue(reference: now) || $0.isDueToday(reference: now)) }.count
     }
 
     private var dueAndOverdueMeetingsCount: Int {
         let now = Date()
-        return followUps.filter { $0.notes.hasPrefix("[Meeting]") && ($0.isOverdue(reference: now) || $0.isDueToday(reference: now)) }.count
+        return followUps.filter { $0.notes.hasPrefix("[Meeting]") && isVisibleLead($0.lead) && ($0.isOverdue(reference: now) || $0.isDueToday(reference: now)) }.count
     }
 
     private var overdueSalesCount: Int {
         let now = Date()
-        return sales.filter { $0.isPaymentOverdue(reference: now) || $0.isPaymentDueToday(reference: now) }.count
+        return sales.filter { isVisibleLead($0.lead) && ($0.isPaymentOverdue(reference: now) || $0.isPaymentDueToday(reference: now)) }.count
     }
 
     var body: some View {

@@ -113,19 +113,24 @@
   }
 
   let toastTimer = null;
-  function showToast(msg) {
+  function showToast(msg, isError = false) {
     const el = $('toast');
     el.textContent = msg;
+    el.classList.toggle('error', !!isError);
     el.classList.remove('hidden');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
   }
 
   async function apiGet(url) {
     const res = await fetch(url, { credentials: 'same-origin' });
     if (res.status === 401) { location.reload(); return null; }
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Request failed');
+    if (!res.ok) {
+      const msg = data.error || 'Request failed';
+      showToast(msg, true);
+      throw new Error(msg);
+    }
     return data;
   }
 
@@ -141,9 +146,17 @@
     });
     if (res.status === 401) { location.reload(); return null; }
     const data = await res.json();
-    if (!res.ok || data.ok === false) throw new Error(data.error || 'Action failed');
+    if (!res.ok || data.ok === false) {
+      const msg = data.error || 'Action failed';
+      showToast(msg, true);
+      throw new Error(msg);
+    }
     return data;
   }
+
+  window.addEventListener('unhandledrejection', (ev) => {
+    ev.preventDefault();
+  });
 
   async function refresh(toastMsg) {
     state.data = await apiGet('/api/bootstrap');
@@ -408,12 +421,16 @@
 
   // MARK: - Leads
   function renderLeads(actions) {
+    const canUpload = !!state.data.user.canUploadLeads;
+    const isAdmin = !!state.data.user.isAdmin;
     actions.innerHTML = `
-      <button class="secondary" id="import-leads-btn">Import CSV</button>
+      ${isAdmin ? `<button class="secondary" id="alloc-leads-btn">Allocate Leads</button>` : ''}
+      ${canUpload ? `<button class="secondary" id="import-leads-btn">Import CSV</button>` : ''}
       <button class="primary" id="add-lead-btn">+ New Lead</button>
     `;
     $('add-lead-btn').onclick = () => showLeadModal();
-    $('import-leads-btn').onclick = () => showImportLeadsModal();
+    if ($('import-leads-btn')) $('import-leads-btn').onclick = () => showImportLeadsModal();
+    if ($('alloc-leads-btn')) $('alloc-leads-btn').onclick = () => showLeadAllocationModal();
 
     const pool = (state.data.leads || []).filter((l) => l.isInLeadsPool);
     const q = state.search.toLowerCase();
@@ -447,6 +464,7 @@
               <th>Source</th>
               <th>Product / Service</th>
               <th>Status</th>
+              ${isAdmin ? '<th>Assigned To</th>' : ''}
               <th>No Answer</th>
               <th>Last Attempt</th>
             </tr>
@@ -460,10 +478,11 @@
                 <td>${esc(l.leadSource || '—')}</td>
                 <td>${esc(l.productOrService || '—')}</td>
                 <td>${statusBadge(l.status)}</td>
+                ${isAdmin ? `<td>${esc(l.assignedUserName || 'Unassigned')}</td>` : ''}
                 <td>${l.noAnswerCount || 0}</td>
                 <td>${esc(fmtDateTime(l.lastNoAnswerAt || l.lastContactedAt))}</td>
               </tr>
-            `).join('') : `<tr><td colspan="8" class="empty-text">No leads match this filter.</td></tr>`}
+            `).join('') : `<tr><td colspan="${isAdmin ? 9 : 8}" class="empty-text">No leads match this filter.</td></tr>`}
           </tbody>
         </table>
       </div>
@@ -1015,6 +1034,7 @@
           <div><div class="kv-label">Salary</div><div class="kv-val">${lead.salaryFils ? esc(aed(lead.salaryFils)) : '—'}</div></div>
           <div><div class="kv-label">Source</div><div class="kv-val">${esc(lead.leadSource || '—')}</div></div>
           <div><div class="kv-label">Product / Service</div><div class="kv-val">${esc(lead.productOrService || '—')}</div></div>
+          <div><div class="kv-label">Assigned To</div><div class="kv-val">${esc(lead.assignedUserName || 'Unassigned')}</div></div>
           <div style="grid-column:1/-1"><div class="kv-label">Notes</div><div class="kv-val">${esc(lead.notes || '—')}</div></div>
         </div>
       </section>
@@ -1161,13 +1181,16 @@
         <section class="section-card">
           <div class="section-card-header">
             <div class="section-card-title">Users & Access (${users.length})</div>
-            <button class="primary btn-sm" id="add-user-btn">+ Add User</button>
+            <div>
+              <button class="secondary btn-sm" id="alloc-leads-settings-btn">Allocate Leads</button>
+              <button class="primary btn-sm" id="add-user-btn">+ Add User</button>
+            </div>
           </div>
           <div class="section-card-body">
             ${users.map((u) => `
               <div class="list-row">
                 <div>
-                  <div class="row-title">${esc(u.name)} ${u.isAdmin ? '<span class="badge-pill badge-blue">Admin</span>' : ''}</div>
+                  <div class="row-title">${esc(u.name)} ${u.isAdmin ? '<span class="badge-pill badge-blue">Admin</span>' : ''} ${!u.isAdmin && u.canUploadLeads ? '<span class="badge-pill badge-teal">Lead Upload</span>' : ''}</div>
                   <div class="row-sub">ID: ${esc(u.userID)} • ${esc(u.position || 'Staff')}</div>
                 </div>
                 <div>
@@ -1196,10 +1219,13 @@
       await refresh('Settings saved.');
     };
     $('add-user-btn').onclick = () => showUserModal(null);
+    if ($('alloc-leads-settings-btn')) $('alloc-leads-settings-btn').onclick = () => showLeadAllocationModal();
   }
 
   // MARK: - Modals
   function showLeadModal(lead) {
+    const isAdmin = !!state.data.user.isAdmin;
+    const users = state.data.users || [];
     openModal(lead ? 'Edit Lead' : 'New Lead', `
       <form id="lead-form">
         <div class="form-grid">
@@ -1213,6 +1239,12 @@
           <div class="form-field"><label>Product / Service</label><input name="productOrService" value="${esc(lead?.productOrService || '')}"></div>
           <div class="form-field"><label>Salary (AED)</label><input name="salaryAED" value="${lead?.salaryFils ? esc((lead.salaryFils / 100).toFixed(2)) : ''}"></div>
           <div class="form-field"><label>Age Category</label><input name="ageCategory" value="${esc(lead?.ageCategory || '')}"></div>
+          ${isAdmin ? `<div class="form-field full"><label>Assigned To</label>
+            <select name="assignedUserID">
+              <option value="">Unassigned</option>
+              ${users.map((u) => `<option value="${esc(u.userID)}" ${(lead?.assignedUserID || '') === u.userID ? 'selected' : ''}>${esc(u.name)} (${esc(u.userID)})</option>`).join('')}
+            </select>
+          </div>` : ''}
           <div class="form-field full"><label>Notes</label><textarea name="notes">${esc(lead?.notes || '')}</textarea></div>
         </div>
         <div class="modal-actions">
@@ -1659,6 +1691,7 @@
           <div class="form-field"><label>User ID *</label><input name="userID" required value="${esc(u?.userID || '')}"></div>
           <div class="form-field"><label>Password ${u ? '(leave blank to keep)' : '* (min 8 chars)'}</label><input type="password" name="password" ${u ? '' : 'required minlength="8"'}></div>
           <div class="form-field full"><label><input type="checkbox" name="isAdmin" ${u?.isAdmin ? 'checked' : ''} style="width:auto;margin-right:6px"> Administrator (Full Access)</label></div>
+          <div class="form-field full"><label><input type="checkbox" name="canUploadLeads" ${u?.canUploadLeads ? 'checked' : ''} style="width:auto;margin-right:6px"> Allow Lead Upload / Import (Excel / CSV)</label></div>
           <div class="form-field full">
             <label>Allowed Sections</label>
             <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:4px">
@@ -1683,10 +1716,102 @@
           userID: fd.get('userID'),
           password: fd.get('password'),
           isAdmin: fd.get('isAdmin') === 'on',
+          canUploadLeads: fd.get('canUploadLeads') === 'on',
           permissions: fd.getAll('perm')
         });
         closeModal();
         await refresh('User saved.');
+      };
+    });
+  }
+
+  function showLeadAllocationModal() {
+    const users = state.data.users || [];
+    const activeLeads = (state.data.leads || []).filter((l) => l.status !== 'Lost' && !l.isClient);
+    let filterMode = 'unassigned';
+    let query = '';
+    const selected = new Set();
+
+    const renderList = (root) => {
+      const list = activeLeads.filter((l) => {
+        if (filterMode === 'unassigned' && l.assignedUserID) return false;
+        if (filterMode === 'pool' && !l.isInLeadsPool) return false;
+        if (query && ![l.name, l.phoneNumber, l.leadSource, l.assignedUserName].some((v) => (v || '').toLowerCase().includes(query))) return false;
+        return true;
+      });
+      root.querySelector('#alloc-list').innerHTML = list.length ? list.map((l) => `
+        <label style="display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid var(--border-subtle);cursor:pointer">
+          <input type="checkbox" class="alloc-cb" value="${esc(l.id)}" ${selected.has(l.id) ? 'checked' : ''} style="width:auto">
+          <div>
+            <div style="font-weight:600">${esc(l.name)}</div>
+            <div style="font-size:11.5px;color:var(--text-secondary)">${esc(l.phoneNumber)} • ${esc(l.leadSource || 'No Source')} • Assigned: ${esc(l.assignedUserName || 'Unassigned')}</div>
+          </div>
+        </label>
+      `).join('') : '<div class="empty-text">No matching leads.</div>';
+      root.querySelector('#alloc-count').textContent = `${selected.size} selected`;
+      root.querySelectorAll('.alloc-cb').forEach((cb) => {
+        cb.onchange = () => {
+          if (cb.checked) selected.add(cb.value);
+          else selected.delete(cb.value);
+          root.querySelector('#alloc-count').textContent = `${selected.size} selected`;
+        };
+      });
+    };
+
+    openModal('Allocate Leads to User', `
+      <form id="alloc-form">
+        <div class="form-grid">
+          <div class="form-field"><label>Assign To</label>
+            <select name="userID" id="alloc-user-sel">
+              <option value="">Unassigned</option>
+              ${users.map((u) => `<option value="${esc(u.userID)}">${esc(u.name)} (${esc(u.userID)})</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-field"><label>Filter</label>
+            <select id="alloc-filter-sel">
+              <option value="unassigned">Unassigned Only</option>
+              <option value="pool">Leads Pool</option>
+              <option value="all">All Active Leads</option>
+            </select>
+          </div>
+          <div class="form-field full"><label>Search</label>
+            <input id="alloc-search" placeholder="Search by name, phone, source…">
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <button type="button" class="btn btn-sm" id="alloc-select-all">Select Visible</button>
+          <button type="button" class="btn btn-sm" id="alloc-clear">Clear</button>
+        </div>
+        <div id="alloc-list" style="max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:6px 10px"></div>
+        <div class="modal-actions" style="justify-content:space-between;align-items:center">
+          <span id="alloc-count" style="font-size:12px;color:var(--text-secondary)">0 selected</span>
+          <div>
+            <button type="button" class="secondary" id="m-cancel">Cancel</button>
+            <button type="submit" class="primary">Allocate Selected</button>
+          </div>
+        </div>
+      </form>
+    `, (root) => {
+      renderList(root);
+      root.querySelector('#m-cancel').onclick = closeModal;
+      root.querySelector('#alloc-filter-sel').onchange = (ev) => { filterMode = ev.target.value; renderList(root); };
+      root.querySelector('#alloc-search').oninput = (ev) => { query = ev.target.value.toLowerCase(); renderList(root); };
+      root.querySelector('#alloc-select-all').onclick = () => {
+        root.querySelectorAll('.alloc-cb').forEach((cb) => { cb.checked = true; selected.add(cb.value); });
+        root.querySelector('#alloc-count').textContent = `${selected.size} selected`;
+      };
+      root.querySelector('#alloc-clear').onclick = () => {
+        selected.clear();
+        renderList(root);
+      };
+      root.querySelector('#alloc-form').onsubmit = async (ev) => {
+        ev.preventDefault();
+        const res = await apiPost('/api/leads/allocate', {
+          userID: root.querySelector('#alloc-user-sel').value,
+          leadIDs: Array.from(selected)
+        });
+        closeModal();
+        await refresh(res.message);
       };
     });
   }

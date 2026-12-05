@@ -21,6 +21,8 @@ final class Lead {
     var documentReceived: Bool = false
     var lostReason: String = ""
     var lostAt: Date?
+    var assignedUserID: String = ""
+    var assignedUserName: String = ""
     var createdAt: Date = Date()
     var lastContactedAt: Date?
 
@@ -49,6 +51,8 @@ final class Lead {
         status: LeadStatus = .newUncalled,
         lostReason: String = "",
         lostAt: Date? = nil,
+        assignedUserID: String = "",
+        assignedUserName: String = "",
         createdAt: Date = Date(),
         lastContactedAt: Date? = nil
     ) {
@@ -68,6 +72,8 @@ final class Lead {
         self.statusRaw = status.rawValue
         self.lostReason = lostReason.trimmingCharacters(in: .whitespacesAndNewlines)
         self.lostAt = lostAt
+        self.assignedUserID = assignedUserID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        self.assignedUserName = assignedUserName.trimmingCharacters(in: .whitespacesAndNewlines)
         self.createdAt = createdAt
         self.lastContactedAt = lastContactedAt
     }

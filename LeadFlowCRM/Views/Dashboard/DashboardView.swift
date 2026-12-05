@@ -7,6 +7,7 @@ struct DashboardView: View {
     @Environment(AppState.self) private var appState
     @Environment(AppSettings.self) private var settings
     @Environment(NotificationService.self) private var notificationService
+    @Environment(AuthSession.self) private var authSession
 
     @Query(sort: \Lead.createdAt, order: .reverse) private var leads: [Lead]
     @Query(sort: \CallLog.callDate, order: .reverse) private var callLogs: [CallLog]
@@ -17,20 +18,25 @@ struct DashboardView: View {
 
     private var now: Date { Date() }
 
+    private func isVisibleLead(_ lead: Lead?) -> Bool {
+        guard let lead else { return authSession.currentUser?.isAdmin ?? true }
+        return authSession.currentUser?.canViewLead(lead) ?? true
+    }
+
     private var leadsPoolCount: Int {
-        leads.filter(\.isInLeadsPool).count
+        leads.filter { $0.isInLeadsPool && isVisibleLead($0) }.count
     }
 
     private var noAnswerLeadsCount: Int {
-        leads.filter { $0.isInLeadsPool && $0.noAnswerCount > 0 }.count
+        leads.filter { $0.isInLeadsPool && $0.noAnswerCount > 0 && isVisibleLead($0) }.count
     }
 
     private var prospectsCount: Int {
-        leads.filter(\.isProspect).count
+        leads.filter { $0.isProspect && isVisibleLead($0) }.count
     }
 
     private var customersCount: Int {
-        leads.filter(\.isClient).count
+        leads.filter { $0.isClient && isVisibleLead($0) }.count
     }
 
     private var totalExpensesFils: Int64 {
@@ -42,19 +48,19 @@ struct DashboardView: View {
     }
 
     private var uncalledLeads: [Lead] {
-        leads.filter { $0.status == .newUncalled }
+        leads.filter { $0.status == .newUncalled && isVisibleLead($0) }
     }
 
     private var overdueFollowUps: [FollowUp] {
-        followUps.filter { $0.isOverdue(reference: now) }
+        followUps.filter { $0.isOverdue(reference: now) && isVisibleLead($0.lead) }
     }
 
     private var todayFollowUps: [FollowUp] {
-        followUps.filter { $0.isDueToday(reference: now) }
+        followUps.filter { $0.isDueToday(reference: now) && isVisibleLead($0.lead) }
     }
 
     private var upcomingFollowUps: [FollowUp] {
-        followUps.filter { $0.isUpcoming(withinDays: settings.reminderWindowDays, reference: now) }
+        followUps.filter { $0.isUpcoming(withinDays: settings.reminderWindowDays, reference: now) && isVisibleLead($0.lead) }
     }
 
     private var callsToday: [CallLog] {

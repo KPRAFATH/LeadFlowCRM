@@ -51,7 +51,7 @@ enum LANAPI {
                 guard user.canAccess(.leads) || user.canAccess(.prospects) || user.canAccess(.clients) else {
                     return jsonError("403 Forbidden", "Access denied.")
                 }
-                return try saveLead(payload, context: context)
+                return try saveLead(payload, user: user, context: context)
 
             case "/api/leads/delete":
                 guard user.canAccess(.leads) || user.canAccess(.prospects) || user.canAccess(.clients) else {
@@ -60,8 +60,14 @@ enum LANAPI {
                 return try deleteLead(payload, context: context)
 
             case "/api/leads/import":
-                guard user.canAccess(.leads) else { return jsonError("403 Forbidden", "Access denied.") }
-                return try importLeads(payload, context: context)
+                guard user.canImportLeads else {
+                    return jsonError("403 Forbidden", "Lead upload access is not enabled for your account.")
+                }
+                return try importLeads(payload, user: user, context: context)
+
+            case "/api/leads/allocate":
+                guard user.isAdmin else { return jsonError("403 Forbidden", "Admin access required.") }
+                return try allocateLeads(payload, context: context)
 
             case "/api/leads/no-answer":
                 guard user.canAccess(.leads) || user.canAccess(.prospects) else {
@@ -202,10 +208,15 @@ enum LANAPI {
         let settings = AppSettings()
 
         let allLeads = try context.fetch(FetchDescriptor<Lead>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)]))
+            .filter { user.canViewLead($0) }
         let allCalls = try context.fetch(FetchDescriptor<CallLog>(sortBy: [SortDescriptor(\.callDate, order: .reverse)]))
+            .filter { $0.lead.map { user.canViewLead($0) } ?? user.isAdmin }
         let allFollowUps = try context.fetch(FetchDescriptor<FollowUp>(sortBy: [SortDescriptor(\.dueDate, order: .forward)]))
+            .filter { $0.lead.map { user.canViewLead($0) } ?? user.isAdmin }
         let allSales = try context.fetch(FetchDescriptor<Sale>(sortBy: [SortDescriptor(\.saleDate, order: .reverse)]))
+            .filter { $0.lead.map { user.canViewLead($0) } ?? user.isAdmin }
         let allPayments = try context.fetch(FetchDescriptor<Payment>(sortBy: [SortDescriptor(\.paymentDate, order: .reverse)]))
+            .filter { $0.sale?.lead.map { user.canViewLead($0) } ?? user.isAdmin }
         let allAccounts = try context.fetch(FetchDescriptor<Account>(sortBy: [SortDescriptor(\.code, order: .forward)]))
         let allExpenses = try context.fetch(FetchDescriptor<Expense>(sortBy: [SortDescriptor(\.date, order: .reverse)]))
 
@@ -252,6 +263,7 @@ enum LANAPI {
                     "name": u.name,
                     "position": u.position,
                     "isAdmin": u.isAdmin,
+                    "canUploadLeads": u.canImportLeads,
                     "permissions": u.permissions.map(\.rawValue).sorted()
                 ]
             }
@@ -267,6 +279,7 @@ enum LANAPI {
                 "name": user.name,
                 "position": user.position,
                 "isAdmin": user.isAdmin,
+                "canUploadLeads": user.canImportLeads,
                 "accessibleSections": accessibleSections
             ],
             "settings": [
@@ -301,7 +314,7 @@ enum LANAPI {
 
     // MARK: - Lead Actions
 
-    private static func saveLead(_ p: [String: Any], context: ModelContext) throws -> LANResponse {
+    private static func saveLead(_ p: [String: Any], user: CRMUser, context: ModelContext) throws -> LANResponse {
         let name = str(p["name"])
         let phone = str(p["phoneNumber"])
         guard !name.isEmpty, !phone.isEmpty else {
@@ -309,13 +322,32 @@ enum LANAPI {
         }
 
         let lead: Lead
+        let isNew: Bool
         if let id = uuid(p["id"]), let existing = try fetchByID(Lead.self, id: id, context: context) {
             lead = existing
             lead.name = name
             lead.updatePhoneNumber(phone)
+            isNew = false
         } else {
             lead = Lead(name: name, phoneNumber: phone)
             context.insert(lead)
+            isNew = true
+        }
+
+        if user.isAdmin {
+            if let assignedID = p["assignedUserID"] as? String {
+                let norm = CRMUser.normalizedID(assignedID)
+                if norm.isEmpty {
+                    lead.assignedUserID = ""
+                    lead.assignedUserName = ""
+                } else if let target = try context.fetch(FetchDescriptor<CRMUser>(predicate: #Predicate { $0.userID == norm })).first {
+                    lead.assignedUserID = target.userID
+                    lead.assignedUserName = target.name
+                }
+            }
+        } else if isNew {
+            lead.assignedUserID = user.userID
+            lead.assignedUserName = user.name
         }
 
         lead.email = str(p["email"])
@@ -362,7 +394,7 @@ enum LANAPI {
         return jsonOK(["ok": true, "message": "Lead deleted."])
     }
 
-    private static func importLeads(_ p: [String: Any], context: ModelContext) throws -> LANResponse {
+    private static func importLeads(_ p: [String: Any], user: CRMUser, context: ModelContext) throws -> LANResponse {
         let rawCSV = p["csvText"] as? String ?? ""
         guard !rawCSV.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw APIError("Paste CSV data or select a CSV file first.")
@@ -452,7 +484,9 @@ enum LANAPI {
                 salaryFils: AEDCurrency.parseToFils(val(salaryIdx)),
                 leadSource: val(sourceIdx),
                 productOrService: val(productIdx),
-                notes: val(notesIdx)
+                notes: val(notesIdx),
+                assignedUserID: user.isAdmin ? "" : user.userID,
+                assignedUserName: user.isAdmin ? "" : user.name
             )
             context.insert(lead)
             if !norm.isEmpty && byPhone[norm] == nil {
@@ -583,6 +617,34 @@ enum LANAPI {
         lead.lostAt = nil
         try context.save()
         return jsonOK(["ok": true, "message": "\(lead.name) restored to Leads."])
+    }
+
+    private static func allocateLeads(_ p: [String: Any], context: ModelContext) throws -> LANResponse {
+        let rawIDs = p["leadIDs"] as? [String] ?? []
+        let targetIDs = Set(rawIDs.compactMap { UUID(uuidString: $0) })
+        guard !targetIDs.isEmpty else {
+            throw APIError("Select at least one lead to allocate.")
+        }
+        let userID = CRMUser.normalizedID(str(p["userID"]))
+        var assignedName = ""
+        var assignedID = ""
+        if !userID.isEmpty {
+            guard let targetUser = try context.fetch(FetchDescriptor<CRMUser>(predicate: #Predicate { $0.userID == userID })).first else {
+                throw APIError("Selected user not found.")
+            }
+            assignedID = targetUser.userID
+            assignedName = targetUser.name
+        }
+        let leads = try context.fetch(FetchDescriptor<Lead>())
+        var count = 0
+        for lead in leads where targetIDs.contains(lead.id) {
+            lead.assignedUserID = assignedID
+            lead.assignedUserName = assignedName
+            count += 1
+        }
+        try context.save()
+        let msg = assignedID.isEmpty ? "Unassigned \(count) lead(s)." : "Allocated \(count) lead(s) to \(assignedName)."
+        return jsonOK(["ok": true, "message": msg])
     }
 
     // MARK: - Calls & Follow-ups
@@ -895,6 +957,7 @@ enum LANAPI {
         let position = str(p["position"])
         let userID = CRMUser.normalizedID(str(p["userID"]))
         let isAdmin = (p["isAdmin"] as? Bool) ?? false
+        let canUploadLeads = (p["canUploadLeads"] as? Bool) ?? false
         let permStrings = p["permissions"] as? [String] ?? []
         let permissions = Set(permStrings.compactMap { SidebarItem(rawValue: $0) })
         let password = p["password"] as? String ?? ""
@@ -910,6 +973,7 @@ enum LANAPI {
             if existing.id != currentUser.id || isAdmin {
                 existing.isAdmin = isAdmin
             }
+            existing.canUploadLeads = isAdmin ? true : canUploadLeads
             existing.permissions = permissions
             if !password.isEmpty {
                 try existing.setPassword(password)
@@ -920,7 +984,7 @@ enum LANAPI {
             }
             let duplicate = try context.fetch(FetchDescriptor<CRMUser>(predicate: #Predicate { $0.userID == userID })).first
             guard duplicate == nil else { throw APIError("User ID already exists.") }
-            let newUser = CRMUser(name: name, position: position, userID: userID, isAdmin: isAdmin, permissions: permissions)
+            let newUser = CRMUser(name: name, position: position, userID: userID, isAdmin: isAdmin, canUploadLeads: canUploadLeads, permissions: permissions)
             try newUser.setPassword(password)
             context.insert(newUser)
         }
@@ -959,6 +1023,8 @@ enum LANAPI {
             "prospectStage": l.prospectStage.rawValue,
             "documentReceived": l.documentReceived,
             "lostReason": l.lostReason,
+            "assignedUserID": l.assignedUserID,
+            "assignedUserName": l.assignedUserName,
             "createdAt": iso(l.createdAt),
             "isInLeadsPool": l.isInLeadsPool,
             "isProspect": l.isProspect,

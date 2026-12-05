@@ -84,6 +84,7 @@ struct LeadFlowCRMApp: App {
                     appState.activeSheet = .importLeads
                 }
                 .keyboardShortcut("i", modifiers: [.command, .shift])
+                .disabled(authSession.currentUser?.canImportLeads != true)
                 .disabled(authSession.currentUser?.canAccess(.leads) != true)
 
                 Divider()

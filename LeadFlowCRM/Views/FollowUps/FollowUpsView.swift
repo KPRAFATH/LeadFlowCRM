@@ -6,6 +6,7 @@ struct FollowUpsView: View {
     @Environment(AppState.self) private var appState
     @Environment(AppSettings.self) private var settings
     @Environment(NotificationService.self) private var notificationService
+    @Environment(AuthSession.self) private var authSession
 
     @Query(sort: \FollowUp.dueDate, order: .forward) private var followUps: [FollowUp]
 
@@ -15,7 +16,7 @@ struct FollowUpsView: View {
     private var now: Date { Date() }
 
     private var nonMeetingFollowUps: [FollowUp] {
-        followUps.filter { !$0.notes.hasPrefix("[Meeting]") }
+        followUps.filter { !$0.notes.hasPrefix("[Meeting]") && ($0.lead.map { authSession.currentUser?.canViewLead($0) ?? true } ?? (authSession.currentUser?.isAdmin ?? true)) }
     }
 
     private func matchesAudience(_ fu: FollowUp, audience: FollowUpAudienceTab) -> Bool {
@@ -364,6 +365,7 @@ struct ScheduleMeetingView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AppState.self) private var appState
     @Environment(NotificationService.self) private var notificationService
+    @Environment(AuthSession.self) private var authSession
 
     @Query(sort: \FollowUp.dueDate, order: .forward) private var followUps: [FollowUp]
 
@@ -382,7 +384,7 @@ struct ScheduleMeetingView: View {
     }
 
     private var meetings: [FollowUp] {
-        followUps.filter { $0.notes.hasPrefix("[Meeting]") }
+        followUps.filter { $0.notes.hasPrefix("[Meeting]") && ($0.lead.map { authSession.currentUser?.canViewLead($0) ?? true } ?? (authSession.currentUser?.isAdmin ?? true)) }
     }
 
     private var now: Date { Date() }
@@ -634,6 +636,7 @@ struct ScheduleMeetingFormSheet: View {
     @Environment(AppState.self) private var appState
     @Environment(AppSettings.self) private var settings
     @Environment(NotificationService.self) private var notificationService
+    @Environment(AuthSession.self) private var authSession
 
     @Query(sort: \Lead.name) private var allLeads: [Lead]
 

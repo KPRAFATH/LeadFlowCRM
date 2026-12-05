@@ -5,6 +5,7 @@ struct LeadsListView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AppState.self) private var appState
     @Environment(NotificationService.self) private var notificationService
+    @Environment(AuthSession.self) private var authSession
 
     @Query(sort: \Lead.createdAt, order: .reverse) private var leads: [Lead]
 
@@ -15,7 +16,7 @@ struct LeadsListView: View {
     ]
 
     private var leadsPool: [Lead] {
-        leads.filter(\.isInLeadsPool)
+        leads.filter { $0.isInLeadsPool && (authSession.currentUser?.canViewLead($0) ?? true) }
     }
 
     private var newLeadsCount: Int {
@@ -235,10 +236,12 @@ struct LeadsListView: View {
         .navigationTitle("Leads")
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                Button {
-                    appState.activeSheet = .importLeads
-                } label: {
-                    Label("Import Excel / CSV", systemImage: "square.and.arrow.down")
+                if authSession.currentUser?.canImportLeads == true {
+                    Button {
+                        appState.activeSheet = .importLeads
+                    } label: {
+                        Label("Import Excel / CSV", systemImage: "square.and.arrow.down")
+                    }
                 }
 
                 Button {
