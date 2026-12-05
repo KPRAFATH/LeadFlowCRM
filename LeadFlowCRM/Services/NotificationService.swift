@@ -79,6 +79,21 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         center.removeDeliveredNotifications(withIdentifiers: [identifier])
     }
 
+    func announceUpdate(version: String) async {
+        await refreshAuthorizationStatus()
+        guard isAuthorized else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "LeadFlow CRM update available"
+        content.body = "Version \(version) is ready. Open Settings → Software Updates to install it."
+        content.sound = .default
+        let request = UNNotificationRequest(identifier: "software-update-\(version)", content: content, trigger: nil)
+        do {
+            try await UNUserNotificationCenter.current().add(request)
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
     func scheduleFollowUpNotification(_ followUp: FollowUp, settings: AppSettings) async {
         cancelFollowUpNotification(identifier: followUp.notificationIdentifier)
 

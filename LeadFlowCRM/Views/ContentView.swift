@@ -2,10 +2,10 @@ import SwiftData
 import SwiftUI
 
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
     @Environment(AppState.self) private var appState
     @Environment(AppSettings.self) private var settings
     @Environment(SoftwareUpdateService.self) private var updateService
+    @Environment(AuthSession.self) private var authSession
 
     @Query private var leads: [Lead]
     @Query private var followUps: [FollowUp]
@@ -39,7 +39,7 @@ struct ContentView: View {
         @Bindable var bindableUpdateService = updateService
 
         NavigationSplitView {
-            List(SidebarItem.mainMenuItems, selection: $bindableAppState.selectedSidebarItem) { item in
+            List(SidebarItem.mainMenuItems.filter { authSession.currentUser?.canAccess($0) == true }, selection: $bindableAppState.selectedSidebarItem) { item in
                 NavigationLink(value: item) {
                     HStack {
                         Label(item.rawValue, systemImage: item.icon)
@@ -90,21 +90,29 @@ struct ContentView: View {
                             .foregroundStyle(.tertiary)
                     }
                     Spacer()
-                    Button {
-                        appState.selectedSidebarItem = .settings
-                    } label: {
-                        Image(systemName: "gearshape")
-                            .font(.system(size: 13))
-                            .foregroundStyle(
-                                appState.selectedSidebarItem == .settings
-                                    ? AnyShapeStyle(Color.accentColor)
-                                    : AnyShapeStyle(.tertiary)
-                            )
-                            .padding(4)
-                            .contentShape(Rectangle())
+                    if authSession.currentUser?.isAdmin == true {
+                        Button {
+                            appState.selectedSidebarItem = .settings
+                        } label: {
+                            Image(systemName: "gearshape")
+                                .font(.system(size: 13))
+                                .foregroundStyle(
+                                    appState.selectedSidebarItem == .settings
+                                        ? AnyShapeStyle(Color.accentColor)
+                                        : AnyShapeStyle(.tertiary)
+                                )
+                                .padding(4)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help("Settings")
                     }
-                    .buttonStyle(.plain)
-                    .help("Settings")
+                    Button("Sign Out") {
+                        appState.activeSheet = nil
+                        appState.selectedSidebarItem = .dashboard
+                        authSession.signOut()
+                    }
+                    .font(.caption)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 14)
@@ -124,6 +132,11 @@ struct ContentView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: appState.toast)
+        .onAppear {
+            if let user = authSession.currentUser, !user.canAccess(appState.selectedSidebarItem) {
+                appState.selectedSidebarItem = SidebarItem.mainMenuItems.first(where: user.canAccess) ?? .dashboard
+            }
+        }
         .sheet(item: $bindableAppState.activeSheet) { sheet in
             switch sheet {
             case .addLead:
@@ -158,11 +171,9 @@ struct ContentView: View {
             "Software Update Available",
             isPresented: $bindableUpdateService.showUpdatePrompt
         ) {
-            if let info = updateService.latestInfo, !info.downloadURL.isEmpty {
-                Button("Download & Install v\(info.latestVersion)") {
-                    Task {
-                        await updateService.downloadAndInstallUpdate(context: modelContext, appState: appState)
-                    }
+            if authSession.currentUser?.isAdmin == true {
+                Button("Open Software Updates") {
+                    appState.selectedSidebarItem = .settings
                 }
             }
             Button("Later", role: .cancel) { }
@@ -209,7 +220,10 @@ struct ContentView: View {
 
     @ViewBuilder
     private var detailContent: some View {
-        switch appState.selectedSidebarItem {
+        if authSession.currentUser?.canAccess(appState.selectedSidebarItem) != true {
+            ContentUnavailableView("No Access", systemImage: "lock", description: Text("Ask an administrator for access to this section."))
+        } else {
+            switch appState.selectedSidebarItem {
         case .dashboard:
             DashboardView()
         case .leads:
@@ -240,6 +254,7 @@ struct ContentView: View {
             ReportsView()
         case .settings:
             SettingsView()
+            }
         }
     }
 }

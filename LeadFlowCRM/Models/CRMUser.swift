@@ -1,0 +1,112 @@
+import CommonCrypto
+import Foundation
+import Observation
+import Security
+import SwiftData
+
+@Model
+final class CRMUser {
+    @Attribute(.unique) var userID: String
+    var id: UUID = UUID()
+    var name: String
+    var position: String
+    var isAdmin: Bool
+    var permissionsRaw: String
+    private var passwordSalt: Data
+    private var passwordHash: Data
+
+    init(name: String, position: String, userID: String, isAdmin: Bool, permissions: Set<SidebarItem>) {
+        self.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.position = position.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.userID = Self.normalizedID(userID)
+        self.isAdmin = isAdmin
+        self.permissionsRaw = permissions.map(\.rawValue).sorted().joined(separator: "|")
+        self.passwordSalt = Data()
+        self.passwordHash = Data()
+    }
+
+    static func normalizedID(_ value: String) -> String {
+        value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    var permissions: Set<SidebarItem> {
+        get { Set(permissionsRaw.split(separator: "|").compactMap { SidebarItem(rawValue: String($0)) }) }
+        set { permissionsRaw = newValue.map(\.rawValue).sorted().joined(separator: "|") }
+    }
+
+    func canAccess(_ item: SidebarItem) -> Bool {
+        if isAdmin { return true }
+        switch item {
+        case .settings: return false
+        case .calls: return permissions.contains(.reports)
+        case .salesAndPayments: return permissions.contains(.invoices) && permissions.contains(.payments)
+        default: return permissions.contains(item)
+        }
+    }
+
+    func setPassword(_ password: String) throws {
+        guard password.count >= 8 else { throw AccountError.shortPassword }
+        var salt = Data(count: 16)
+        let status = salt.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, $0.count, $0.baseAddress!) }
+        guard status == errSecSuccess else { throw AccountError.passwordStorage }
+        passwordSalt = salt
+        passwordHash = Self.deriveKey(password, salt: salt)
+    }
+
+    func verifies(_ password: String) -> Bool {
+        guard !passwordHash.isEmpty else { return false }
+        let candidate = Self.deriveKey(password, salt: passwordSalt)
+        return zip(candidate, passwordHash).reduce(0) { $0 | ($1.0 ^ $1.1) } == 0 && candidate.count == passwordHash.count
+    }
+
+    private static func deriveKey(_ password: String, salt: Data) -> Data {
+        var key = Data(count: 32)
+        let keyLength = key.count
+        password.withCString { passwordBytes in
+            salt.withUnsafeBytes { saltBytes in
+                key.withUnsafeMutableBytes { keyBytes in
+                    _ = CCKeyDerivationPBKDF(
+                        CCPBKDFAlgorithm(kCCPBKDF2), passwordBytes, password.utf8.count,
+                        saltBytes.bindMemory(to: UInt8.self).baseAddress, salt.count,
+                        CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), 120_000,
+                        keyBytes.bindMemory(to: UInt8.self).baseAddress, keyLength
+                    )
+                }
+            }
+        }
+        return key
+    }
+}
+
+enum AccountError: LocalizedError {
+    case shortPassword
+    case passwordStorage
+    case duplicateID
+    case missingFields
+
+    var errorDescription: String? {
+        switch self {
+        case .shortPassword: return "Password must have at least 8 characters."
+        case .passwordStorage: return "Could not create a secure password."
+        case .duplicateID: return "This user ID is already in use."
+        case .missingFields: return "Enter a name, position, and user ID."
+        }
+    }
+}
+
+@Observable
+@MainActor
+final class AuthSession {
+    var currentUser: CRMUser?
+
+    func signIn(users: [CRMUser], userID: String, password: String) -> Bool {
+        guard let user = users.first(where: { $0.userID == CRMUser.normalizedID(userID) }),
+              user.verifies(password) else { return false }
+        currentUser = user
+        return true
+    }
+
+    func signOut() {
+        currentUser = nil
+    }
+}

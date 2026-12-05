@@ -51,6 +51,9 @@
 		F4A5B6C7D8E90718293A4B5C /* SalesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4F5A6B7C8D90718293A4B5C /* SalesView.swift */; };
 		F5A6B7C8D9E00718293A4B5C /* ProspectsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5F6A7B8C9D00718293A4B5C /* ProspectsView.swift */; };
 		7B922AA9A64B28FDA1FB38EE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A4B288C4B480A15F71D452E /* SettingsView.swift */; };
+		AA0000000000000000000001 /* CRMUser.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000004 /* CRMUser.swift */; };
+		AA0000000000000000000002 /* AccountAccessView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000005 /* AccountAccessView.swift */; };
+		AA0000000000000000000003 /* UserManagementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000006 /* UserManagementView.swift */; };
 		EF09AEEB9F46D3512E4FE607 /* LeadFlowCRMTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E007D12DD3AF58FDD51157 /* LeadFlowCRMTests.swift */; };
 		9C1B7E3CA2C50FB6B9DA9182 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 86BE5228102BBE430BCEEA46 /* Assets.xcassets */; };
 		62F7A4DCEB2D2F0D4AC8BFCC /* CoreXLSX in Frameworks */ = {isa = PBXBuildFile; productRef = AC5308C27A67A57D2CA8CD66 /* CoreXLSX */; };
@@ -111,6 +114,9 @@
 		E4F5A6B7C8D90718293A4B5C /* SalesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SalesView.swift"; path = "LeadFlowCRM/Views/Sales/SalesView.swift"; sourceTree = SOURCE_ROOT; };
 		E5F6A7B8C9D00718293A4B5C /* ProspectsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ProspectsView.swift"; path = "LeadFlowCRM/Views/Prospects/ProspectsView.swift"; sourceTree = SOURCE_ROOT; };
 		9A4B288C4B480A15F71D452E /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SettingsView.swift"; path = "LeadFlowCRM/Views/Settings/SettingsView.swift"; sourceTree = SOURCE_ROOT; };
+		AA0000000000000000000004 /* CRMUser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CRMUser.swift"; path = "LeadFlowCRM/Models/CRMUser.swift"; sourceTree = SOURCE_ROOT; };
+		AA0000000000000000000005 /* AccountAccessView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AccountAccessView.swift"; path = "LeadFlowCRM/Views/AccountAccessView.swift"; sourceTree = SOURCE_ROOT; };
+		AA0000000000000000000006 /* UserManagementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "UserManagementView.swift"; path = "LeadFlowCRM/Views/Settings/UserManagementView.swift"; sourceTree = SOURCE_ROOT; };
 		59E007D12DD3AF58FDD51157 /* LeadFlowCRMTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LeadFlowCRMTests.swift"; path = "LeadFlowCRMTests/LeadFlowCRMTests.swift"; sourceTree = SOURCE_ROOT; };
 		86BE5228102BBE430BCEEA46 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = "Assets.xcassets"; path = "LeadFlowCRM/Assets.xcassets"; sourceTree = SOURCE_ROOT; };
 		F0D0C990897D06B703CED37B /* LeadFlowCRM.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = "LeadFlowCRM.entitlements"; path = "LeadFlowCRM/App/LeadFlowCRM.entitlements"; sourceTree = SOURCE_ROOT; };
@@ -150,6 +156,7 @@
 		19CFB13D95297307D5CAC126 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				AA0000000000000000000004 /* CRMUser.swift */,
 				D256A6DD7F6CF61E388BDCF4 /* AppSettings.swift */,
 				19EBA39980F0FF8C79AB8689 /* CallLog.swift */,
 				CF16BAC15D8CFB0C41589C69 /* Enums.swift */,
@@ -190,6 +197,7 @@
 		C24D27EFA325C16840E8737B /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				AA0000000000000000000005 /* AccountAccessView.swift */,
 				ED31F719813A2A24EAE1211A /* Calls */,
 				ECFCE919D377CF68D8749E1A /* Components */,
 				43A6C243C23E38D3867D3E62 /* Dashboard */,
@@ -301,6 +309,7 @@
 			isa = PBXGroup;
 			children = (
 				9A4B288C4B480A15F71D452E /* SettingsView.swift */,
+				AA0000000000000000000006 /* UserManagementView.swift */,
 			);
 			name = "Settings";
 			sourceTree = "<group>";
@@ -440,6 +449,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AA0000000000000000000001 /* CRMUser.swift in Sources */,
+				AA0000000000000000000002 /* AccountAccessView.swift in Sources */,
+				AA0000000000000000000003 /* UserManagementView.swift in Sources */,
 				05E7CDE02F6F8D1135F06CB4 /* AppState.swift in Sources */,
 				587A386624D2E6B55BB43A3B /* LeadFlowCRMApp.swift in Sources */,
 				D49851B43AD28B051AB045E0 /* AppSettings.swift in Sources */,
@@ -565,7 +577,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.8;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leadflow.crm;
 				PRODUCT_NAME = LeadFlowCRM;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -594,7 +606,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.8;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leadflow.crm;
 				PRODUCT_NAME = LeadFlowCRM;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -611,7 +623,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.8;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leadflow.crm.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -629,7 +641,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.8;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leadflow.crm.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;

@@ -17,10 +17,55 @@ final class LeadFlowCRMTests: XCTestCase {
             Payment.self,
             Installment.self,
             Account.self,
-            Expense.self
+            Expense.self,
+            CRMUser.self
         ])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         return try ModelContainer(for: schema, configurations: [config])
+    }
+
+    func testLocalLoginAndSectionPermissions() throws {
+        let container = try makeInMemoryContainer()
+        let admin = CRMUser(name: "Owner", position: "Director", userID: " OWNER ", isAdmin: true, permissions: [])
+        try admin.setPassword("AdminPass123")
+        let salesperson = CRMUser(name: "Sam", position: "Sales", userID: "SAM", isAdmin: false, permissions: [.leads, .prospects])
+        try salesperson.setPassword("SalesPass123")
+        container.mainContext.insert(admin)
+        container.mainContext.insert(salesperson)
+        try container.mainContext.save()
+
+        XCTAssertEqual(admin.userID, "owner")
+        XCTAssertTrue(admin.canAccess(.settings))
+        XCTAssertTrue(salesperson.canAccess(.leads))
+        XCTAssertFalse(salesperson.canAccess(.reports))
+        XCTAssertFalse(salesperson.canAccess(.settings))
+        XCTAssertFalse(salesperson.verifies("wrongPassword"))
+        let session = AuthSession()
+        XCTAssertFalse(session.signIn(users: [admin, salesperson], userID: "sam", password: "wrongPassword"))
+        XCTAssertTrue(session.signIn(users: [admin, salesperson], userID: " Sam ", password: "SalesPass123"))
+        XCTAssertEqual(session.currentUser?.id, salesperson.id)
+        session.signOut()
+        XCTAssertNil(session.currentUser)
+    }
+
+    func testExistingCRMStoreOpensWithUserAccounts() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = directory.appendingPathComponent("crm.store")
+        let models: [any PersistentModel.Type] = [
+            Lead.self, CallLog.self, FollowUp.self, Sale.self, Payment.self, Installment.self, Account.self, Expense.self
+        ]
+        let oldSchema = Schema(models)
+        do {
+            let oldContainer = try ModelContainer(for: oldSchema, configurations: [.init(schema: oldSchema, url: store)])
+            oldContainer.mainContext.insert(Lead(name: "Existing Lead", phoneNumber: "0501110001"))
+            try oldContainer.mainContext.save()
+        }
+        let schema = Schema(models + [CRMUser.self])
+        let container = try ModelContainer(for: schema, configurations: [.init(schema: schema, url: store)])
+        XCTAssertEqual(try container.mainContext.fetch(FetchDescriptor<Lead>()).map(\.name), ["Existing Lead"])
+        XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<CRMUser>()), 0)
     }
 
     // MARK: - AED Currency Tests

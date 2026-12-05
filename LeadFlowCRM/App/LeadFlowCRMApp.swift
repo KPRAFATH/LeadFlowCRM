@@ -7,6 +7,7 @@ struct LeadFlowCRMApp: App {
     @State private var settings = AppSettings()
     @State private var notificationService = NotificationService()
     @State private var updateService = SoftwareUpdateService()
+    @State private var authSession = AuthSession()
 
     let modelContainer: ModelContainer
 
@@ -20,7 +21,8 @@ struct LeadFlowCRMApp: App {
             Payment.self,
             Installment.self,
             Account.self,
-            Expense.self
+            Expense.self,
+            CRMUser.self
         ])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         do {
@@ -33,11 +35,12 @@ struct LeadFlowCRMApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            AccountAccessView()
                 .environment(appState)
                 .environment(settings)
                 .environment(notificationService)
                 .environment(updateService)
+                .environment(authSession)
                 .preferredColorScheme(settings.appearanceMode.colorScheme)
                 .frame(minWidth: 960, minHeight: 640)
                 .task {
@@ -50,7 +53,7 @@ struct LeadFlowCRMApp: App {
                         settings: settings
                     )
                     if settings.autoCheckUpdates {
-                        await updateService.checkForUpdates(settings: settings, silent: true)
+                        await updateService.checkForUpdates(settings: settings, notifications: notificationService, silent: true)
                     }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -73,11 +76,13 @@ struct LeadFlowCRMApp: App {
                     appState.activeSheet = .addLead
                 }
                 .keyboardShortcut("n", modifiers: .command)
+                .disabled(authSession.currentUser?.canAccess(.leads) != true)
 
                 Button("Import Leads (Excel / CSV)...") {
                     appState.activeSheet = .importLeads
                 }
                 .keyboardShortcut("i", modifiers: [.command, .shift])
+                .disabled(authSession.currentUser?.canAccess(.leads) != true)
 
                 Divider()
 
@@ -85,11 +90,13 @@ struct LeadFlowCRMApp: App {
                     appState.activeSheet = .logCall(nil)
                 }
                 .keyboardShortcut("l", modifiers: [.command, .shift])
+                .disabled(authSession.currentUser?.canAccess(.reports) != true)
 
                 Button("New Follow-up") {
                     appState.activeSheet = .addFollowUp(nil)
                 }
                 .keyboardShortcut("f", modifiers: [.command, .shift])
+                .disabled(authSession.currentUser?.canAccess(.followUps) != true)
             }
 
             CommandGroup(replacing: .appSettings) {
@@ -97,6 +104,7 @@ struct LeadFlowCRMApp: App {
                     appState.selectedSidebarItem = .settings
                 }
                 .keyboardShortcut(",", modifiers: .command)
+                .disabled(authSession.currentUser?.isAdmin != true)
             }
         }
     }

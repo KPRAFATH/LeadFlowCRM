@@ -355,6 +355,49 @@ struct SoftwareUpdateInfo: Equatable {
     let downloadURL: String
 }
 
+private final class UpdateDownload: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    private let result: CheckedContinuation<(URL, URLResponse), Error>
+    private let onProgress: @MainActor @Sendable (Int) -> Void
+
+    private init(result: CheckedContinuation<(URL, URLResponse), Error>, onProgress: @escaping @MainActor @Sendable (Int) -> Void) {
+        self.result = result
+        self.onProgress = onProgress
+    }
+
+    static func run(_ request: URLRequest, onProgress: @escaping @MainActor @Sendable (Int) -> Void) async throws -> (URL, URLResponse) {
+        try await withCheckedThrowingContinuation { result in
+            let delegate = UpdateDownload(result: result, onProgress: onProgress)
+            let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+            session.downloadTask(with: request).resume()
+            session.finishTasksAndInvalidate()
+        }
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        do {
+            guard let response = downloadTask.response else { throw URLError(.badServerResponse) }
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.moveItem(at: location, to: file)
+            result.resume(returning: (file, response))
+        } catch {
+            result.resume(throwing: error)
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        if let error { result.resume(throwing: error) }
+    }
+
+    func urlSession(
+        _ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
+        totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64
+    ) {
+        guard totalBytesExpectedToWrite > 0 else { return }
+        let percent = min(100, Int(100 * Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)))
+        Task { @MainActor in onProgress(percent) }
+    }
+}
+
 @Observable
 @MainActor
 final class SoftwareUpdateService {
@@ -367,13 +410,16 @@ final class SoftwareUpdateService {
     var errorMessage: String?
     var statusMessage: String?
     var showUpdatePrompt = false
+    private var announcedVersion: String?
+    private(set) var isDownloading = false
+    private(set) var downloadPercent: Int?
 
     var currentVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
     }
 
-    func checkForUpdates(settings: AppSettings, silent: Bool = false) async {
-        guard !isChecking else { return }
+    func checkForUpdates(settings: AppSettings, notifications: NotificationService, silent: Bool = false) async {
+        guard !isChecking, !isInstalling else { return }
         isChecking = true
         if !silent {
             errorMessage = nil
@@ -437,10 +483,15 @@ final class SoftwareUpdateService {
 
             if info.updateAvailable {
                 statusMessage = "Update v\(info.latestVersion) is available."
-                if silent {
+                if announcedVersion != info.latestVersion {
+                    announcedVersion = info.latestVersion
                     showUpdatePrompt = true
+                    if settings.notificationsEnabled {
+                        await notifications.announceUpdate(version: info.latestVersion)
+                    }
                 }
             } else {
+                showUpdatePrompt = false
                 statusMessage = "LeadFlow CRM v\(currentVersion) is up to date."
             }
         } catch {
@@ -526,7 +577,7 @@ final class SoftwareUpdateService {
 
         isInstalling = true
         errorMessage = nil
-        statusMessage = "Creating safety backup and downloading v\(info.latestVersion)..."
+        statusMessage = "Creating safety backup..."
         defer { isInstalling = false }
 
         do {
@@ -534,21 +585,24 @@ final class SoftwareUpdateService {
             let fm = FileManager.default
             if let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
                 let backupsDir = appSupport.appendingPathComponent("LeadFlowCRM/Backups", isDirectory: true)
-                try? fm.createDirectory(at: backupsDir, withIntermediateDirectories: true)
+                try fm.createDirectory(at: backupsDir, withIntermediateDirectories: true)
                 let backupData = try BackupService.exportBackupData(context: context)
                 let stamp = DubaiCalendar.dayKey(for: Date())
                 let backupURL = backupsDir.appendingPathComponent("safety_pre_update_\(stamp).json")
-                try? backupData.write(to: backupURL)
+                try backupData.write(to: backupURL, options: .atomic)
             }
 
             // 2. Download update package
             var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 180)
             req.setValue("LeadFlowCRM/\(currentVersion)", forHTTPHeaderField: "User-Agent")
-            let (tempFileURL, resp) = try await URLSession.shared.download(for: req)
+            let (tempFileURL, resp) = try await downloadPackage(req, info: info)
+            defer { try? fm.removeItem(at: tempFileURL) }
             guard let http = resp as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                statusMessage = nil
                 errorMessage = "Failed to download update package."
                 return
             }
+            statusMessage = "Preparing v\(info.latestVersion) for installation..."
 
             let fileName = info.assetName.isEmpty ? url.lastPathComponent : info.assetName
             let targetAppURL = Bundle.main.bundleURL
@@ -654,7 +708,19 @@ final class SoftwareUpdateService {
                 appState.showToast("Update downloaded. Opened installer.")
             }
         } catch {
+            statusMessage = nil
             errorMessage = "Update installation failed: \(error.localizedDescription)"
+        }
+    }
+
+    private func downloadPackage(_ request: URLRequest, info: SoftwareUpdateInfo) async throws -> (URL, URLResponse) {
+        downloadPercent = nil
+        isDownloading = true
+        statusMessage = "Downloading v\(info.latestVersion)..."
+        defer { isDownloading = false }
+        return try await UpdateDownload.run(request) { [weak self] percent in
+            guard let self, self.isDownloading else { return }
+            if percent > (self.downloadPercent ?? -1) { self.downloadPercent = percent }
         }
     }
 

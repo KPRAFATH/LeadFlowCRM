@@ -32,6 +32,7 @@ struct SettingsView: View {
     @State private var newTemplateName = ""
     @State private var closingMonthDate = Date()
     @State private var errorMessage: String?
+    @State private var showUserManagement = false
 
     private var savedCompanyName: String {
         settings.companyName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -50,6 +51,12 @@ struct SettingsView: View {
         @Bindable var bindableSettings = settings
 
         Form {
+            Section("Users & Access") {
+                Button("Manage Users & Permissions") { showUserManagement = true }
+                Text("Create user IDs, set passwords, and choose which sections each person can open.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Section("Software Updates") {
                 LabeledContent("Current Version") {
                     Text("v\(updateService.currentVersion)")
@@ -58,6 +65,18 @@ struct SettingsView: View {
                 }
 
                 Toggle("Automatically check for updates", isOn: $bindableSettings.autoCheckUpdates)
+
+                if updateService.isDownloading {
+                    if let percent = updateService.downloadPercent {
+                        ProgressView(value: Double(percent), total: 100) {
+                            Text("Downloading update")
+                        } currentValueLabel: {
+                            Text("\(percent)%").monospacedDigit()
+                        }
+                    } else {
+                        ProgressView("Downloading update")
+                    }
+                }
 
                 if let status = updateService.statusMessage {
                     Text(status)
@@ -81,7 +100,7 @@ struct SettingsView: View {
                 HStack(spacing: 10) {
                     Button {
                         Task {
-                            await updateService.checkForUpdates(settings: settings, silent: false)
+                            await updateService.checkForUpdates(settings: settings, notifications: notificationService)
                         }
                     } label: {
                         if updateService.isChecking {
@@ -533,6 +552,7 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Settings")
+        .sheet(isPresented: $showUserManagement) { UserManagementView() }
         .onChange(of: settings.notificationsEnabled) { _, _ in resyncNotifications() }
         .onChange(of: settings.followUpNotificationsEnabled) { _, _ in resyncNotifications() }
         .onChange(of: settings.paymentNotificationsEnabled) { _, _ in resyncNotifications() }
