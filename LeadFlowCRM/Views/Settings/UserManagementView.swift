@@ -62,8 +62,12 @@ struct UserManagementView: View {
                 guard let user = deletingUser,
                       user.id != session.currentUser?.id,
                       !user.isAdmin || users.filter(\.isAdmin).count > 1 else { return }
+                let key = SavedPassword.account(user.id)
                 modelContext.delete(user)
-                do { try modelContext.save() }
+                do {
+                    try modelContext.save()
+                    SavedPassword.reportErrors { try SavedPassword.remove(key) }
+                }
                 catch { modelContext.rollback(); errorMessage = error.localizedDescription }
                 deletingUser = nil
             }
@@ -80,6 +84,7 @@ private struct UserEditorView: View {
     @State private var position: String
     @State private var userID: String
     @State private var password = ""
+    @State private var savePassword = false
     @State private var isAdmin: Bool
     @State private var permissions: Set<SidebarItem>
     @State private var errorMessage: String?
@@ -108,6 +113,9 @@ private struct UserEditorView: View {
                     TextField("Position", text: $position)
                     TextField("User ID", text: $userID)
                     SecureField(user == nil ? "Password (at least 8 characters)" : "New password (leave blank to keep current)", text: $password)
+                    if !password.isEmpty {
+                        Toggle("Save password in this Mac’s Keychain", isOn: $savePassword)
+                    }
                     Toggle("Administrator", isOn: $isAdmin)
                 }
                 Section("Allowed Sections") {
@@ -163,6 +171,13 @@ private struct UserEditorView: View {
             account.permissions = permissions
             if user == nil { modelContext.insert(account) }
             try modelContext.save()
+            if !password.isEmpty {
+                let key = SavedPassword.account(account.id)
+                SavedPassword.reportErrors {
+                    if savePassword { try SavedPassword.save(password, for: key) }
+                    else { try SavedPassword.remove(key) }
+                }
+            }
             dismiss()
         } catch {
             modelContext.rollback()

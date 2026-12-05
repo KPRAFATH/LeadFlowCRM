@@ -2,6 +2,7 @@ import Darwin
 import Foundation
 import Network
 import Observation
+import OSLog
 import Security
 import SwiftData
 
@@ -9,6 +10,9 @@ import SwiftData
 final class LANHosting {
     private(set) var url: URL?
     private(set) var message = ""
+    private(set) var isStarting = false
+    private(set) var failed = false
+    private let logger = Logger(subsystem: "com.leadflow.crm", category: "OfficeHosting")
     private var listener: NWListener?
     private var generation = UUID()
     private var connections: [UUID: NWConnection] = [:]
@@ -20,10 +24,13 @@ final class LANHosting {
         let expires: Date
     }
 
-    func start(address: String, certificate: URL, password: String, context: ModelContext, admin: CRMUser?) {
-        guard admin?.isAdmin == true, listener == nil else { return }
+    func start(address: String, certificate: URL?, password: String, context: ModelContext, admin: CRMUser?,
+               certificateAccepted: () -> Void = {}) {
+        guard admin?.isAdmin == true else { report("Sign in as an administrator to start hosting."); return }
+        guard listener == nil else { return }
+        failed = false
         guard #available(macOS 15, *) else {
-            message = "Browser hosting requires macOS 15 or newer on the host Mac."
+            report("Browser hosting requires macOS 15 or newer on the host Mac.")
             return
         }
         do {
@@ -32,22 +39,34 @@ final class LANHosting {
             guard parts.count == 4, octets.count == 4, octets.map({ String($0) }).joined(separator: ".") == address,
                   octets[0] == 10 || (octets[0] == 172 && (16...31).contains(octets[1])) ||
                   (octets[0] == 192 && octets[1] == 168) else {
-                message = "Enter this Mac’s private IPv4 address from System Settings → Network."
+                report("Enter this Mac’s private IPv4 address or choose one under Detected addresses.")
                 return
             }
             guard let subnet = Self.localSubnet(address) else {
-                message = "That IPv4 address is not assigned to an active interface on this Mac."
+                report("That address is not active on this Mac. Choose its current address under Detected addresses.")
                 return
             }
-            let data = try Data(contentsOf: certificate)
+            guard let certificate else {
+                report("Choose your HTTPS certificate file (.p12) before starting hosting.")
+                return
+            }
+            let data: Data
+            do { data = try Data(contentsOf: certificate) }
+            catch { report("Could not open the HTTPS certificate. Select the .p12 file again. \(error.localizedDescription)"); return }
             var items: CFArray?
             let options: [String: Any] = [kSecImportExportPassphrase as String: password, kSecImportToMemoryOnly as String: true]
-            guard SecPKCS12Import(data as CFData, options as CFDictionary, &items) == errSecSuccess,
-                  let item = (items as? [[String: Any]])?.first,
+            let status = SecPKCS12Import(data as CFData, options as CFDictionary, &items)
+            guard status == errSecSuccess else {
+                report(status == errSecAuthFailed
+                    ? "The certificate password doesn’t match this .p12 file. Enter its export password and try again."
+                    : "macOS could not import this .p12 file (\(status)). Check that it contains the HTTPS certificate and private key.")
+                return
+            }
+            guard let item = (items as? [[String: Any]])?.first,
                   let rawIdentity = item[kSecImportItemIdentity as String],
                   CFGetTypeID(rawIdentity as CFTypeRef) == SecIdentityGetTypeID(),
-                  let identity = sec_identity_create(rawIdentity as! SecIdentity) else {
-                message = "Could not read the HTTPS certificate and private key. Check the .p12 file and password."
+                  let identity = Self.tlsIdentity(rawIdentity as! SecIdentity, item: item) else {
+                report("The .p12 file does not contain a usable HTTPS identity. Choose the host certificate bundled with its private key.")
                 return
             }
             let tls = NWProtocolTLS.Options()
@@ -62,17 +81,24 @@ final class LANHosting {
             let run = UUID()
             generation = run
             self.listener = listener
+            isStarting = true
             message = "Starting HTTPS hosting…"
             listener.stateUpdateHandler = { [weak self] state in
                 MainActor.assumeIsolated {
                     guard let self, self.generation == run else { return }
                     switch state {
                     case .ready:
+                        self.isStarting = false
+                        self.failed = false
                         self.url = URL(string: origin)
                         self.message = "Available while LeadFlow CRM is open and this Mac is awake."
-                    case .failed(let error), .waiting(let error):
+                    case .waiting(let error):
+                        self.url = nil
+                        self.isStarting = true
+                        self.report("Waiting for the local network. \(Self.explanation(error))")
+                    case .failed(let error):
                         self.stop()
-                        self.message = "Hosting could not start: \(error.localizedDescription)"
+                        self.report(Self.explanation(error))
                     default: break
                     }
                 }
@@ -82,8 +108,7 @@ final class LANHosting {
                     guard let self, self.generation == run, self.connections.count < 32,
                           case .hostPort(let host, _) = connection.endpoint,
                           case .ipv4(let remote) = host,
-                          let remoteAddress = Self.addressBits(remote.debugDescription),
-                          remoteAddress & subnet.mask == subnet.network else {
+                          remote.rawValue.withUnsafeBytes({ $0.loadUnaligned(as: UInt32.self) }) & subnet.mask == subnet.network else {
                         connection.cancel()
                         return
                     }
@@ -95,9 +120,47 @@ final class LANHosting {
                 }
             }
             listener.start(queue: .main)
+            certificateAccepted()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
+                guard let self, self.generation == run, self.isStarting else { return }
+                let detail = self.failed ? self.message : "Hosting did not start. Check System Settings → Privacy & Security → Local Network."
+                self.stop()
+                self.report(detail)
+            }
         } catch {
-            message = "Hosting could not start: \(error.localizedDescription)"
+            report(Self.explanation(error))
         }
+    }
+
+    private static func tlsIdentity(_ identity: SecIdentity, item: [String: Any]) -> sec_identity_t? {
+        if let chain = item[kSecImportItemCertChain as String] as? [SecCertificate], chain.count > 1,
+           let withChain = sec_identity_create_with_certificates(identity, chain as CFArray) {
+            return withChain
+        }
+        return sec_identity_create(identity)
+    }
+
+    private func report(_ text: String) {
+        message = text
+        failed = true
+        logger.error("\(text, privacy: .private)")
+    }
+
+    private static func explanation(_ error: Error) -> String {
+        if let network = error as? NWError {
+            switch network {
+            case .posix(.EADDRINUSE): return "Port 8443 is in use. Stop the other hosting app, then try again."
+            case .posix(.EADDRNOTAVAIL): return "This Mac’s network address changed. Choose its current address and try again."
+            case .posix(.EACCES), .posix(.EPERM), .dns(-65570):
+                return "Allow LeadFlow CRM in System Settings → Privacy & Security → Local Network, then retry."
+            default: break
+            }
+        }
+        return "Hosting could not start: \(error.localizedDescription)"
+    }
+
+    static func detectedAddresses() -> [String] {
+        interfaceAddresses().keys.sorted()
     }
 
     private static func addressBits(_ address: String) -> UInt32? {
@@ -106,24 +169,31 @@ final class LANHosting {
     }
 
     private static func localSubnet(_ address: String) -> (network: UInt32, mask: UInt32)? {
-        guard let address = addressBits(address) else { return nil }
+        guard let bits = addressBits(address), let mask = interfaceAddresses()[address] else { return nil }
+        return (bits & mask, mask)
+    }
+
+    private static func interfaceAddresses() -> [String: UInt32] {
         var interfaces: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&interfaces) == 0, let interfaces else { return nil }
+        guard getifaddrs(&interfaces) == 0, let interfaces else { return [:] }
         defer { freeifaddrs(interfaces) }
+        var results: [String: UInt32] = [:]
         var cursor: UnsafeMutablePointer<ifaddrs>? = interfaces
         while let item = cursor {
             let entry = item.pointee
             cursor = entry.ifa_next
             guard entry.ifa_flags & UInt32(IFF_UP) != 0,
+                  entry.ifa_flags & UInt32(IFF_LOOPBACK | IFF_POINTOPOINT) == 0,
                   let local = entry.ifa_addr, local.pointee.sa_family == UInt8(AF_INET),
                   let mask = entry.ifa_netmask else { continue }
-            let ip = UnsafeRawPointer(local).assumingMemoryBound(to: sockaddr_in.self).pointee.sin_addr.s_addr
-            guard ip == address else { continue }
+            var ip = UnsafeRawPointer(local).assumingMemoryBound(to: sockaddr_in.self).pointee.sin_addr
+            let bytes = withUnsafeBytes(of: &ip) { Array($0) }
+            guard bytes[0] == 10 || (bytes[0] == 172 && (16...31).contains(bytes[1])) ||
+                  (bytes[0] == 192 && bytes[1] == 168) else { continue }
             let maskBits = UnsafeRawPointer(mask).assumingMemoryBound(to: sockaddr_in.self).pointee.sin_addr.s_addr
-            guard maskBits != 0 else { return nil }
-            return (ip & maskBits, maskBits)
+            if maskBits != 0 { results[bytes.map { String($0) }.joined(separator: ".")] = maskBits }
         }
-        return nil
+        return results
     }
 
     func stop() {
@@ -135,6 +205,8 @@ final class LANHosting {
         sessions.removeAll()
         failedLogins.removeAll()
         url = nil
+        isStarting = false
+        failed = false
         message = "Hosting stopped."
     }
 

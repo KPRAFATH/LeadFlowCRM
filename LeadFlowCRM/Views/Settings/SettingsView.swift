@@ -35,9 +35,117 @@ struct SettingsView: View {
     @State private var closingMonthDate = Date()
     @State private var errorMessage: String?
     @State private var showUserManagement = false
-    @State private var hostingAddress = ""
-    @State private var hostingCertificate: URL?
+    @AppStorage("hosting.address") private var hostingAddress = ""
+    @AppStorage("hosting.certificatePath") private var hostingCertificatePath = ""
     @State private var hostingPassword = ""
+    @State private var saveHostingPassword = false
+    @State private var hostingPasswordMessage: String?
+    @State private var detectedHostingAddresses: [String] = []
+
+    private var hostingCertificate: URL? {
+        hostingCertificatePath.isEmpty ? nil : URL(fileURLWithPath: hostingCertificatePath)
+    }
+
+    private var officeHostingSection: some View {
+        Section("Office Browser Hosting") {
+            if let url = lanHosting.url {
+                LabeledContent("Browser address") {
+                    Link(url.absoluteString, destination: url).textSelection(.enabled)
+                }
+                Button("Copy browser address") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(url.absoluteString, forType: .string)
+                }
+                Button("Stop Hosting", role: .destructive) { lanHosting.stop() }
+            } else if lanHosting.isStarting {
+                ProgressView("Starting Hosting…").controlSize(.small)
+                Button("Cancel", role: .cancel) { lanHosting.stop() }
+            } else {
+                TextField("This Mac’s private IPv4 address", text: $hostingAddress)
+                Menu("Detected addresses") {
+                    ForEach(detectedHostingAddresses, id: \.self) { address in
+                        Button(address) { hostingAddress = address }
+                    }
+                    if detectedHostingAddresses.isEmpty { Text("No active private IPv4 address") }
+                    Button("Refresh addresses") { refreshHostingAddresses() }
+                }
+                Button(hostingCertificate?.lastPathComponent ?? "Choose HTTPS Certificate (.p12)") {
+                    let panel = NSOpenPanel()
+                    panel.allowedContentTypes = [.pkcs12]
+                    if panel.runModal() == .OK, let url = panel.url, url.path != hostingCertificatePath {
+                        hostingCertificatePath = url.path
+                        hostingPassword = ""
+                        hostingPasswordMessage = nil
+                    }
+                }
+                SecureField("Certificate password", text: $hostingPassword)
+                Toggle("Save certificate password in this Mac’s Keychain", isOn: $saveHostingPassword)
+                if let certificate = hostingCertificate {
+                    Menu("Saved Certificate Password") {
+                        Button("Use Saved Password") { loadHostingPassword(certificate) }
+                        Button("Forget Saved Password", role: .destructive) {
+                            SavedPassword.reportErrors { try SavedPassword.remove(SavedPassword.certificate(certificate)) }
+                            hostingPassword = ""
+                            hostingPasswordMessage = nil
+                        }
+                    }
+                }
+                Button("Start Hosting") { startOfficeHosting() }
+                    .buttonStyle(.borderedProminent)
+            }
+            if !lanHosting.message.isEmpty {
+                Text(lanHosting.message).font(.callout)
+                    .foregroundStyle(lanHosting.failed ? Color.red : Color.secondary)
+                    .textSelection(.enabled)
+            }
+            if let hostingPasswordMessage {
+                Text(hostingPasswordMessage).font(.callout).foregroundStyle(Color.red)
+            }
+            if lanHosting.url == nil && !lanHosting.isStarting {
+                Text("Use the .p12 file created for this Mac. For another device to open the link, it must trust the office certificate authority.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .onAppear { refreshHostingAddresses() }
+    }
+
+    private func refreshHostingAddresses() {
+        detectedHostingAddresses = LANHosting.detectedAddresses()
+        if detectedHostingAddresses.count == 1,
+           !detectedHostingAddresses.contains(hostingAddress), let address = detectedHostingAddresses.first {
+            hostingAddress = address
+        }
+    }
+
+    private func startOfficeHosting() {
+        hostingPasswordMessage = nil
+        let certificate = hostingCertificate
+        lanHosting.start(address: hostingAddress.trimmingCharacters(in: .whitespacesAndNewlines),
+                         certificate: certificate, password: hostingPassword,
+                         context: modelContext, admin: authSession.currentUser) {
+            if saveHostingPassword, let certificate {
+                do { try SavedPassword.save(hostingPassword, for: SavedPassword.certificate(certificate)) }
+                catch { hostingPasswordMessage = "Hosting can continue, but the password could not be saved: \(error.localizedDescription)" }
+            }
+            hostingPassword = ""
+        }
+    }
+
+    private func loadHostingPassword(_ certificate: URL) {
+        Task {
+            do {
+                guard let saved = try await SavedPassword.loadForUse(SavedPassword.certificate(certificate)) else {
+                    hostingPasswordMessage = "No saved password for this certificate."
+                    return
+                }
+                guard hostingCertificate == certificate else { return }
+                hostingPassword = saved
+                hostingPasswordMessage = nil
+            } catch {
+                hostingPasswordMessage = "Could not read the saved password: \(error.localizedDescription)"
+            }
+        }
+    }
 
     private var savedCompanyName: String {
         settings.companyName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -62,39 +170,7 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            Section("Office Browser Hosting") {
-                if let url = lanHosting.url {
-                    LabeledContent("Browser address") {
-                        Text(url.absoluteString).textSelection(.enabled)
-                    }
-                    Button("Copy browser address") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(url.absoluteString, forType: .string)
-                    }
-                    Button("Stop Hosting", role: .destructive) { lanHosting.stop() }
-                } else {
-                    TextField("This Mac’s private IPv4 address", text: $hostingAddress)
-                    Button(hostingCertificate?.lastPathComponent ?? "Choose HTTPS Certificate (.p12)") {
-                        let panel = NSOpenPanel()
-                        panel.allowedContentTypes = [.pkcs12]
-                        if panel.runModal() == .OK { hostingCertificate = panel.url }
-                    }
-                    SecureField("Certificate password", text: $hostingPassword)
-                    Button("Start Hosting") {
-                        guard let hostingCertificate else { return }
-                        lanHosting.start(address: hostingAddress.trimmingCharacters(in: .whitespacesAndNewlines),
-                                         certificate: hostingCertificate, password: hostingPassword,
-                                         context: modelContext, admin: authSession.currentUser)
-                        hostingPassword = ""
-                    }
-                    .disabled(hostingAddress.isEmpty || hostingCertificate == nil)
-                    Text("Use a certificate issued for this Mac’s IP address and trusted by the office computers.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                if !lanHosting.message.isEmpty {
-                    Text(lanHosting.message).font(.caption).foregroundStyle(.secondary)
-                }
-            }
+            officeHostingSection
             Section("Software Updates") {
                 LabeledContent("Current Version") {
                     Text("v\(updateService.currentVersion)")

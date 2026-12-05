@@ -1,5 +1,7 @@
+import AppKit
 import CommonCrypto
 import Foundation
+import LocalAuthentication
 import Observation
 import Security
 import SwiftData
@@ -91,6 +93,74 @@ enum AccountError: LocalizedError {
         case .passwordStorage: return "Could not create a secure password."
         case .duplicateID: return "This user ID is already in use."
         case .missingFields: return "Enter a name, position, and user ID."
+        }
+    }
+}
+
+@MainActor
+enum SavedPassword {
+    static func account(_ id: UUID) -> String { "account:\(id.uuidString)" }
+    static func certificate(_ url: URL) -> String { "certificate:\(url.standardizedFileURL.path)" }
+
+    private static func query(_ key: String) -> [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: "com.leadflow.crm.saved-passwords",
+         kSecAttrAccount as String: key]
+    }
+
+    static func loadForUse(_ key: String) async throws -> String? {
+        let context = LAContext()
+        guard try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Use a saved LeadFlow CRM password") else {
+            return nil
+        }
+        return try load(key)
+    }
+
+    private static func load(_ key: String) throws -> String? {
+        var item: CFTypeRef?
+        var search = query(key)
+        search[kSecReturnData as String] = true
+        search[kSecMatchLimit as String] = kSecMatchLimitOne
+        let status = SecItemCopyMatching(search as CFDictionary, &item)
+        if status == errSecItemNotFound { return nil }
+        try check(status)
+        guard let data = item as? Data, let password = String(data: data, encoding: .utf8) else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(errSecDecode))
+        }
+        return password
+    }
+
+    static func save(_ password: String, for key: String) throws {
+        let search = query(key)
+        let data = Data(password.utf8)
+        let status = SecItemUpdate(search as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if status == errSecItemNotFound {
+            var item = search
+            item[kSecValueData as String] = data
+            try check(SecItemAdd(item as CFDictionary, nil))
+        } else {
+            try check(status)
+        }
+    }
+
+    static func remove(_ key: String) throws {
+        let status = SecItemDelete(query(key) as CFDictionary)
+        if status != errSecItemNotFound { try check(status) }
+    }
+
+    static func reportErrors(_ operation: () throws -> Void) {
+        do { try operation() }
+        catch {
+            let alert = NSAlert()
+            alert.messageText = "LeadFlow CRM could not update the saved password"
+            alert.informativeText = error.localizedDescription
+            alert.runModal()
+        }
+    }
+
+    private static func check(_ status: OSStatus) throws {
+        if status != errSecSuccess {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
         }
     }
 }

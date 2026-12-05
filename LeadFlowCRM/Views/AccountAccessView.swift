@@ -23,6 +23,7 @@ private struct AdminSetupView: View {
     @State private var position = ""
     @State private var userID = ""
     @State private var password = ""
+    @State private var rememberPassword = false
     @State private var errorMessage: String?
 
     var body: some View {
@@ -53,6 +54,7 @@ private struct AdminSetupView: View {
                 }
             }
             .textFieldStyle(.roundedBorder)
+            Toggle("Save password in this Mac’s Keychain", isOn: $rememberPassword)
             if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
             Button("Create Administrator") { createAdmin() }
                 .buttonStyle(.borderedProminent)
@@ -75,6 +77,9 @@ private struct AdminSetupView: View {
             try admin.setPassword(password)
             modelContext.insert(admin)
             try modelContext.save()
+            if rememberPassword {
+                SavedPassword.reportErrors { try SavedPassword.save(password, for: SavedPassword.account(admin.id)) }
+            }
             session.currentUser = admin
         } catch {
             modelContext.rollback()
@@ -88,6 +93,7 @@ private struct LoginView: View {
     let users: [CRMUser]
     @State private var userID = ""
     @State private var password = ""
+    @State private var rememberPassword = false
     @State private var errorMessage: String?
 
     var body: some View {
@@ -98,20 +104,52 @@ private struct LoginView: View {
                 .foregroundStyle(.secondary)
             TextField("User ID", text: $userID)
             SecureField("Password", text: $password)
+            Toggle("Save password in this Mac’s Keychain", isOn: $rememberPassword)
             if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
-            Button("Sign In") {
-                if session.signIn(users: users, userID: userID, password: password) {
-                    password = ""
-                    errorMessage = nil
-                } else {
-                    errorMessage = "Invalid user ID or password."
+            HStack {
+                Button("Sign In") { signIn(password) }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                if let user = users.first(where: { $0.userID == CRMUser.normalizedID(userID) }) {
+                    Menu("Saved Password") {
+                        Button("Use Saved Password") {
+                            Task {
+                                do {
+                                    guard let saved = try await SavedPassword.loadForUse(SavedPassword.account(user.id)) else {
+                                        errorMessage = "No saved password for this user ID."
+                                        return
+                                    }
+                                    if user.userID == CRMUser.normalizedID(userID) {
+                                        password = saved
+                                        errorMessage = nil
+                                    }
+                                } catch {
+                                    errorMessage = "Could not read the saved password: \(error.localizedDescription)"
+                                }
+                            }
+                        }
+                        Button("Forget Saved Password", role: .destructive) {
+                            SavedPassword.reportErrors { try SavedPassword.remove(SavedPassword.account(user.id)) }
+                            password = ""
+                        }
+                    }
                 }
             }
-            .buttonStyle(.borderedProminent)
-            .keyboardShortcut(.defaultAction)
         }
         .textFieldStyle(.roundedBorder)
         .frame(width: 360)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func signIn(_ enteredPassword: String) {
+        guard session.signIn(users: users, userID: userID, password: enteredPassword),
+              let user = session.currentUser else {
+            errorMessage = "Invalid user ID or password."
+            return
+        }
+        if rememberPassword {
+            SavedPassword.reportErrors { try SavedPassword.save(enteredPassword, for: SavedPassword.account(user.id)) }
+        }
+        password = ""
     }
 }
