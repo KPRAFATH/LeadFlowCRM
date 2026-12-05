@@ -24,8 +24,8 @@ final class LANHosting {
         let expires: Date
     }
 
-    func start(address: String, certificate: URL?, password: String, context: ModelContext, admin: CRMUser?,
-               port: NWEndpoint.Port = 8443, certificateAccepted: () -> Void = {}) {
+    func start(address: String, context: ModelContext, admin: CRMUser?,
+               port: NWEndpoint.Port = 8443) {
         guard admin?.isAdmin == true else { report("Sign in as an administrator to start hosting."); return }
         guard listener == nil else { return }
         failed = false
@@ -46,42 +46,15 @@ final class LANHosting {
                 report("That address is not active on this Mac. Choose its current address under Detected addresses.")
                 return
             }
-            guard let certificate else {
-                report("Choose your HTTPS certificate file (.p12) before starting hosting.")
-                return
-            }
-            let data: Data
-            do { data = try Data(contentsOf: certificate) }
-            catch { report("Could not open the HTTPS certificate. Select the .p12 file again. \(error.localizedDescription)"); return }
-            var items: CFArray?
-            let options: [String: Any] = [kSecImportExportPassphrase as String: password, kSecImportToMemoryOnly as String: true]
-            let status = SecPKCS12Import(data as CFData, options as CFDictionary, &items)
-            guard status == errSecSuccess else {
-                report(status == errSecAuthFailed
-                    ? "The certificate password doesn’t match this .p12 file. Enter its export password and try again."
-                    : "macOS could not import this .p12 file (\(status)). Check that it contains the HTTPS certificate and private key.")
-                return
-            }
-            guard let item = (items as? [[String: Any]])?.first,
-                  let rawIdentity = item[kSecImportItemIdentity as String],
-                  CFGetTypeID(rawIdentity as CFTypeRef) == SecIdentityGetTypeID(),
-                  let identity = Self.tlsIdentity(rawIdentity as! SecIdentity, item: item) else {
-                report("The .p12 file does not contain a usable HTTPS identity. Choose the host certificate bundled with its private key.")
-                return
-            }
-            let tls = NWProtocolTLS.Options()
-            sec_protocol_options_set_local_identity(tls.securityProtocolOptions, identity)
-            sec_protocol_options_set_min_tls_protocol_version(tls.securityProtocolOptions, .TLSv12)
-            sec_protocol_options_add_tls_application_protocol(tls.securityProtocolOptions, "http/1.1")
-            let parameters = NWParameters(tls: tls, tcp: NWProtocolTCP.Options())
+            let parameters = NWParameters.tcp
             parameters.requiredLocalEndpoint = .hostPort(host: NWEndpoint.Host(address), port: port)
             let listener = try NWListener(using: parameters)
-            let origin = "https://\(address):\(port.rawValue)"
+            let origin = "http://\(address):\(port.rawValue)"
             let run = UUID()
             generation = run
             self.listener = listener
             isStarting = true
-            message = "Starting HTTPS hosting…"
+            message = "Starting office browser hosting…"
             listener.stateUpdateHandler = { [weak self] state in
                 MainActor.assumeIsolated {
                     guard let self, self.generation == run else { return }
@@ -119,7 +92,6 @@ final class LANHosting {
                 }
             }
             listener.start(queue: .main)
-            certificateAccepted()
             DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
                 guard let self, self.generation == run, self.isStarting else { return }
                 let detail = self.failed ? self.message : "Hosting did not start. Check System Settings → Privacy & Security → Local Network."
@@ -240,10 +212,10 @@ final class LANHosting {
     }
 
     private func respond(_ request: LANRequest, origin: String, context: ModelContext) -> LANResponse {
-        guard request.headers["host"] == String(origin.dropFirst(8)) else {
-            return .init(status: "400 Bad Request", text: "Open the HTTPS address shown on the host Mac.")
+        guard request.headers["host"] == String(origin.dropFirst(7)) else {
+            return .init(status: "400 Bad Request", text: "Open the browser address shown on the host Mac.")
         }
-        let savedFormToken = request.cookie("__Host-lf_form").flatMap { value -> String? in
+        let savedFormToken = request.cookie("lf_form").flatMap { value -> String? in
             guard let bytes = Data(base64Encoded: value), bytes.count == 32,
                   bytes.base64EncodedString() == value else { return nil }
             return value
@@ -295,11 +267,11 @@ final class LANHosting {
                 }
                 if let previousToken = request.token { sessions.removeValue(forKey: previousToken) }
                 sessions[token] = Session(user: user.id, credential: user.credentialVersion, expires: now.addingTimeInterval(8 * 3600))
-                return .redirect("/", cookie: "lf_session=\(token); Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=28800")
+                return .redirect("/", cookie: "lf_session=\(token); Path=/; HttpOnly; SameSite=Lax; Max-Age=28800")
             }
             if request.method == "POST", request.path == "/logout" {
                 if let token = request.token { sessions.removeValue(forKey: token) }
-                return .redirect("/", cookie: "lf_session=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0")
+                return .redirect("/", cookie: "lf_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0")
             }
             guard let token = request.token, let session = sessions[token] else {
                 if request.path.hasPrefix("/api/") {
@@ -337,7 +309,7 @@ struct LANFormSession {
 
     func page(_ html: String) -> LANResponse {
         let input = "<input type='hidden' name='_lf_form' value='\(token)'>"
-        let cookie = "Set-Cookie: __Host-lf_form=\(token); Path=/; Secure; HttpOnly; SameSite=Strict"
+        let cookie = "Set-Cookie: lf_form=\(token); Path=/; HttpOnly; SameSite=Lax"
         return LANResponse(contentType: "text/html; charset=utf-8",
                            body: Data(html.replacingOccurrences(of: Self.placeholder, with: input).utf8),
                            headers: setCookie ? [cookie] : [])

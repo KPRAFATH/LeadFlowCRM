@@ -35,7 +35,7 @@ enum LANPages {
                let html = String(data: htmlData, encoding: .utf8) {
                 let csrfMeta = "<meta name=\"lf-csrf\" content=\"\(forms.token)\">"
                 let injected = html.replacingOccurrences(of: "<!--leadflow-csrf-meta-->", with: csrfMeta)
-                let cookie = "Set-Cookie: __Host-lf_form=\(forms.token); Path=/; Secure; HttpOnly; SameSite=Strict"
+                let cookie = "Set-Cookie: lf_form=\(forms.token); Path=/; HttpOnly; SameSite=Lax"
                 return LANResponse(
                     contentType: "text/html; charset=utf-8",
                     body: Data(injected.utf8),

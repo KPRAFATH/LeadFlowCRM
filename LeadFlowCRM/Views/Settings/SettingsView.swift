@@ -36,15 +36,7 @@ struct SettingsView: View {
     @State private var errorMessage: String?
     @State private var showUserManagement = false
     @AppStorage("hosting.address") private var hostingAddress = ""
-    @AppStorage("hosting.certificatePath") private var hostingCertificatePath = ""
-    @State private var hostingPassword = ""
-    @State private var saveHostingPassword = false
-    @State private var hostingPasswordMessage: String?
     @State private var detectedHostingAddresses: [String] = []
-
-    private var hostingCertificate: URL? {
-        hostingCertificatePath.isEmpty ? nil : URL(fileURLWithPath: hostingCertificatePath)
-    }
 
     private var officeHostingSection: some View {
         Section("Office Browser Hosting") {
@@ -69,27 +61,6 @@ struct SettingsView: View {
                     if detectedHostingAddresses.isEmpty { Text("No active private IPv4 address") }
                     Button("Refresh addresses") { refreshHostingAddresses() }
                 }
-                Button(hostingCertificate?.lastPathComponent ?? "Choose HTTPS Certificate (.p12)") {
-                    let panel = NSOpenPanel()
-                    panel.allowedContentTypes = [.pkcs12]
-                    if panel.runModal() == .OK, let url = panel.url, url.path != hostingCertificatePath {
-                        hostingCertificatePath = url.path
-                        hostingPassword = ""
-                        hostingPasswordMessage = nil
-                    }
-                }
-                SecureField("Certificate password", text: $hostingPassword)
-                Toggle("Save certificate password in this Mac’s Keychain", isOn: $saveHostingPassword)
-                if let certificate = hostingCertificate {
-                    Menu("Saved Certificate Password") {
-                        Button("Use Saved Password") { loadHostingPassword(certificate) }
-                        Button("Forget Saved Password", role: .destructive) {
-                            SavedPassword.reportErrors { try SavedPassword.remove(SavedPassword.certificate(certificate)) }
-                            hostingPassword = ""
-                            hostingPasswordMessage = nil
-                        }
-                    }
-                }
                 Button("Start Hosting") { startOfficeHosting() }
                     .buttonStyle(.borderedProminent)
             }
@@ -98,11 +69,8 @@ struct SettingsView: View {
                     .foregroundStyle(lanHosting.failed ? Color.red : Color.secondary)
                     .textSelection(.enabled)
             }
-            if let hostingPasswordMessage {
-                Text(hostingPasswordMessage).font(.callout).foregroundStyle(Color.red)
-            }
             if lanHosting.url == nil && !lanHosting.isStarting {
-                Text("Use the .p12 file created for this Mac. For another device to open the link, it must trust the office certificate authority.")
+                Text("Devices on the same Wi-Fi / LAN can open this address in any browser without installing a certificate.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -118,33 +86,11 @@ struct SettingsView: View {
     }
 
     private func startOfficeHosting() {
-        hostingPasswordMessage = nil
-        let certificate = hostingCertificate
-        lanHosting.start(address: hostingAddress.trimmingCharacters(in: .whitespacesAndNewlines),
-                         certificate: certificate, password: hostingPassword,
-                         context: modelContext, admin: authSession.currentUser) {
-            if saveHostingPassword, let certificate {
-                do { try SavedPassword.save(hostingPassword, for: SavedPassword.certificate(certificate)) }
-                catch { hostingPasswordMessage = "Hosting can continue, but the password could not be saved: \(error.localizedDescription)" }
-            }
-            hostingPassword = ""
-        }
-    }
-
-    private func loadHostingPassword(_ certificate: URL) {
-        Task {
-            do {
-                guard let saved = try await SavedPassword.loadForUse(SavedPassword.certificate(certificate)) else {
-                    hostingPasswordMessage = "No saved password for this certificate."
-                    return
-                }
-                guard hostingCertificate == certificate else { return }
-                hostingPassword = saved
-                hostingPasswordMessage = nil
-            } catch {
-                hostingPasswordMessage = "Could not read the saved password: \(error.localizedDescription)"
-            }
-        }
+        lanHosting.start(
+            address: hostingAddress.trimmingCharacters(in: .whitespacesAndNewlines),
+            context: modelContext,
+            admin: authSession.currentUser
+        )
     }
 
     private var savedCompanyName: String {

@@ -108,33 +108,10 @@ private struct LoginView: View {
             Toggle("Remember password", isOn: $rememberPassword)
             if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
             HStack {
+                Spacer()
                 Button("Sign In") { signIn(password) }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
-                if let user = users.first(where: { $0.userID == CRMUser.normalizedID(userID) }) {
-                    Menu("Remembered Password") {
-                        Button("Use Remembered Password") {
-                            Task {
-                                do {
-                                    guard let saved = try await SavedPassword.loadForUse(SavedPassword.account(user.id)) else {
-                                        errorMessage = "No remembered password for this user ID."
-                                        return
-                                    }
-                                    if user.userID == CRMUser.normalizedID(userID) {
-                                        password = saved
-                                        errorMessage = nil
-                                    }
-                                } catch {
-                                    errorMessage = "Could not read the remembered password: \(error.localizedDescription)"
-                                }
-                            }
-                        }
-                        Button("Forget Remembered Password", role: .destructive) {
-                            SavedPassword.reportErrors { try SavedPassword.remove(SavedPassword.account(user.id)) }
-                            password = ""
-                        }
-                    }
-                }
             }
         }
         .textFieldStyle(.roundedBorder)
@@ -144,6 +121,25 @@ private struct LoginView: View {
             if userID.isEmpty && !lastUserID.isEmpty {
                 userID = lastUserID
             }
+            loadRememberedPassword(for: userID)
+        }
+        .onChange(of: userID) { _, newValue in
+            loadRememberedPassword(for: newValue)
+        }
+    }
+
+    private func loadRememberedPassword(for rawID: String) {
+        let norm = CRMUser.normalizedID(rawID)
+        guard let user = users.first(where: { $0.userID == norm }) else {
+            rememberPassword = false
+            return
+        }
+        if let saved = try? SavedPassword.load(SavedPassword.account(user.id)), !saved.isEmpty {
+            password = saved
+            rememberPassword = true
+            errorMessage = nil
+        } else {
+            rememberPassword = false
         }
     }
 
@@ -156,6 +152,8 @@ private struct LoginView: View {
         lastUserID = user.userID
         if rememberPassword {
             SavedPassword.reportErrors { try SavedPassword.save(enteredPassword, for: SavedPassword.account(user.id)) }
+        } else {
+            try? SavedPassword.remove(SavedPassword.account(user.id))
         }
         password = ""
     }

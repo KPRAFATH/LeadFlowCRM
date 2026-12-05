@@ -6,8 +6,19 @@ struct UserManagementView: View {
     @Environment(AuthSession.self) private var session
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \CRMUser.name) private var users: [CRMUser]
-    @State private var editingUser: CRMUser?
-    @State private var showingEditor = false
+    private enum UserEditorTarget: Identifiable {
+        case add
+        case edit(CRMUser)
+
+        var id: String {
+            switch self {
+            case .add: return "add"
+            case .edit(let user): return user.id.uuidString
+            }
+        }
+    }
+
+    @State private var editorTarget: UserEditorTarget?
     @State private var showingLeadAllocation = false
     @State private var deletingUser: CRMUser?
     @State private var errorMessage: String?
@@ -31,8 +42,7 @@ struct UserManagementView: View {
                         }
                         Spacer()
                         Button("Edit") {
-                            editingUser = user
-                            showingEditor = true
+                            editorTarget = .edit(user)
                         }
                         Button("Delete", role: .destructive) { deletingUser = user }
                             .disabled(user.id == session.currentUser?.id || (user.isAdmin && users.filter(\.isAdmin).count == 1))
@@ -49,16 +59,20 @@ struct UserManagementView: View {
                 .buttonStyle(.bordered)
                 Spacer()
                 Button("Add User") {
-                    editingUser = nil
-                    showingEditor = true
+                    editorTarget = .add
                 }
                 .buttonStyle(.borderedProminent)
             }
             .padding()
         }
         .frame(width: 680, height: 550)
-        .sheet(isPresented: $showingEditor) {
-            UserEditorView(user: editingUser)
+        .sheet(item: $editorTarget) { target in
+            switch target {
+            case .add:
+                UserEditorView(user: nil)
+            case .edit(let user):
+                UserEditorView(user: user)
+            }
         }
         .sheet(isPresented: $showingLeadAllocation) {
             LeadAllocationView()
@@ -124,7 +138,7 @@ private struct UserEditorView: View {
                     TextField("User ID", text: $userID)
                     SecureField(user == nil ? "Password (at least 8 characters)" : "New password (leave blank to keep current)", text: $password)
                     if !password.isEmpty {
-                        Toggle("Save password in this Mac’s Keychain", isOn: $savePassword)
+                        Toggle("Remember password", isOn: $savePassword)
                     }
                     Toggle("Administrator", isOn: $isAdmin)
                 }

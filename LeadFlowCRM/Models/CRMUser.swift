@@ -126,7 +126,7 @@ enum SavedPassword {
         return try load(key)
     }
 
-    private static func load(_ key: String) throws -> String? {
+    static func load(_ key: String) throws -> String? {
         var item: CFTypeRef?
         var search = query(key)
         search[kSecReturnData as String] = true
