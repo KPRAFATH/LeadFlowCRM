@@ -11,6 +11,7 @@ struct LeadFlowCRMApp: App {
     let modelContainer: ModelContainer
 
     init() {
+        Self.migrateSandboxDataIfNeeded()
         let schema = Schema([
             Lead.self,
             CallLog.self,
@@ -96,6 +97,52 @@ struct LeadFlowCRMApp: App {
                     appState.selectedSidebarItem = .settings
                 }
                 .keyboardShortcut(",", modifiers: .command)
+            }
+        }
+    }
+
+    /// Migrates SwiftData store, backups, and preferences from the legacy sandbox container
+    /// when transitioning to unsandboxed execution so in-place self-updates preserve all data.
+    private static func migrateSandboxDataIfNeeded() {
+        guard NSClassFromString("XCTestCase") == nil,
+              ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] == nil else {
+            return
+        }
+
+        let fm = FileManager.default
+        let home = fm.homeDirectoryForCurrentUser
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.leadflow.crm"
+        let containerLibrary = home
+            .appendingPathComponent("Library/Containers", isDirectory: true)
+            .appendingPathComponent(bundleID, isDirectory: true)
+            .appendingPathComponent("Data/Library", isDirectory: true)
+
+        guard fm.fileExists(atPath: containerLibrary.path) else { return }
+
+        if let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            try? fm.createDirectory(at: appSupport, withIntermediateDirectories: true)
+            let targetStore = appSupport.appendingPathComponent("default.store")
+            let legacyAppSupport = containerLibrary.appendingPathComponent("Application Support", isDirectory: true)
+            let legacyStore = legacyAppSupport.appendingPathComponent("default.store")
+
+            if !fm.fileExists(atPath: targetStore.path), fm.fileExists(atPath: legacyStore.path) {
+                for name in ["default.store", "default.store-shm", "default.store-wal", "LeadFlowCRM"] {
+                    let src = legacyAppSupport.appendingPathComponent(name)
+                    let dst = appSupport.appendingPathComponent(name)
+                    if fm.fileExists(atPath: src.path), !fm.fileExists(atPath: dst.path) {
+                        try? fm.copyItem(at: src, to: dst)
+                    }
+                }
+            }
+        }
+
+        let legacyPlist = containerLibrary
+            .appendingPathComponent("Preferences", isDirectory: true)
+            .appendingPathComponent("\(bundleID).plist")
+        if let legacyDict = NSDictionary(contentsOf: legacyPlist) as? [String: Any] {
+            let defaults = UserDefaults.standard
+            for (key, value) in legacyDict where defaults.object(forKey: key) == nil {
+                defaults.set(value, forKey: key)
             }
         }
     }
