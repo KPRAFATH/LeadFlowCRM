@@ -5,8 +5,43 @@ import SwiftData
 enum LANPages {
     private static let sections = SidebarItem.mainMenuItems
 
+    static func staticAsset(for path: String) -> LANResponse? {
+        switch path {
+        case "/app.css":
+            guard let data = resourceData(name: "app", ext: "css") else { return nil }
+            return LANResponse(contentType: "text/css; charset=utf-8", body: data)
+        case "/app.js":
+            guard let data = resourceData(name: "app", ext: "js") else { return nil }
+            return LANResponse(contentType: "application/javascript; charset=utf-8", body: data)
+        default:
+            return nil
+        }
+    }
+
+    private static func resourceData(name: String, ext: String) -> Data? {
+        if let url = Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "WebApp")
+            ?? Bundle.main.url(forResource: name, withExtension: ext) {
+            return try? Data(contentsOf: url)
+        }
+        return nil
+    }
+
     static func respond(_ request: LANRequest, user: CRMUser, context: ModelContext, forms: LANFormSession) throws -> LANResponse {
+        if request.path.hasPrefix("/api/") {
+            return LANAPI.handle(request, user: user, context: context)
+        }
         if request.path == "/", request.method == "GET" {
+            if let htmlData = resourceData(name: "index", ext: "html"),
+               let html = String(data: htmlData, encoding: .utf8) {
+                let csrfMeta = "<meta name=\"lf-csrf\" content=\"\(forms.token)\">"
+                let injected = html.replacingOccurrences(of: "<!--leadflow-csrf-meta-->", with: csrfMeta)
+                let cookie = "Set-Cookie: __Host-lf_form=\(forms.token); Path=/; Secure; HttpOnly; SameSite=Strict"
+                return LANResponse(
+                    contentType: "text/html; charset=utf-8",
+                    body: Data(injected.utf8),
+                    headers: forms.setCookie ? [cookie] : []
+                )
+            }
             guard let index = sections.firstIndex(where: user.canAccess) else {
                 return forms.page(page(title: "No sections assigned", content: "<p>Ask your administrator for access.</p>", user: user))
             }

@@ -115,7 +115,7 @@ final class LANHosting {
                     self.connections[id] = connection
                     connection.start(queue: .main)
                     self.receive(id, buffer: Data(), origin: origin, context: context)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in self?.close(id) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in self?.close(id) }
                 }
             }
             listener.start(queue: .main)
@@ -214,7 +214,7 @@ final class LANHosting {
     }
 
     private func receive(_ id: UUID, buffer: Data, origin: String, context: ModelContext) {
-        connections[id]?.receive(minimumIncompleteLength: 1, maximumLength: 8192) { [weak self] data, _, complete, error in
+        connections[id]?.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, complete, error in
             MainActor.assumeIsolated {
                 guard let self, let connection = self.connections[id] else { return }
                 let next = buffer + (data ?? Data())
@@ -251,9 +251,16 @@ final class LANHosting {
         if request.method == "POST" {
             let reportedOrigin = request.headers["origin"]
             let fetchSite = request.headers["sec-fetch-site"]
-            guard let savedFormToken, request.form["_lf_form"] == savedFormToken,
+            let csrfMatches = savedFormToken != nil && (
+                request.form["_lf_form"] == savedFormToken ||
+                request.headers["x-lf-csrf"] == savedFormToken
+            )
+            guard csrfMatches,
                   reportedOrigin == nil || reportedOrigin == "null" || reportedOrigin == origin,
                   fetchSite == nil || fetchSite == "same-origin" else {
+                if request.path.hasPrefix("/api/") {
+                    return LANResponse(status: "403 Forbidden", contentType: "application/json; charset=utf-8", body: Data("{\"ok\":false,\"error\":\"Session expired. Refresh the page.\"}".utf8))
+                }
                 return .init(status: "403 Forbidden", text: "Open the LeadFlow CRM link again to refresh the page before submitting the form. Cookies must be enabled.")
             }
         }
@@ -261,6 +268,9 @@ final class LANHosting {
             return .init(status: "503 Service Unavailable", text: "LeadFlow CRM could not prepare this page. Try again.")
         }
         let forms = LANFormSession(token: formToken, setCookie: savedFormToken == nil)
+        if request.method == "GET", let staticAsset = LANPages.staticAsset(for: request.path) {
+            return staticAsset
+        }
         do {
             let now = Date()
             sessions = sessions.filter { $0.value.expires > now }
@@ -292,12 +302,18 @@ final class LANHosting {
                 return .redirect("/", cookie: "lf_session=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0")
             }
             guard let token = request.token, let session = sessions[token] else {
+                if request.path.hasPrefix("/api/") {
+                    return LANResponse(status: "401 Unauthorized", contentType: "application/json; charset=utf-8", body: Data("{\"ok\":false,\"error\":\"Authentication required.\"}".utf8))
+                }
                 return forms.page(LANPages.login())
             }
             let userKey = session.user
             guard let user = try context.fetch(FetchDescriptor<CRMUser>(predicate: #Predicate { $0.id == userKey })).first,
                   user.credentialVersion == session.credential else {
                 sessions.removeValue(forKey: token)
+                if request.path.hasPrefix("/api/") {
+                    return LANResponse(status: "401 Unauthorized", contentType: "application/json; charset=utf-8", body: Data("{\"ok\":false,\"error\":\"Authentication required.\"}".utf8))
+                }
                 return forms.page(LANPages.login())
             }
             return try LANPages.respond(request, user: user, context: context, forms: forms)
@@ -359,12 +375,12 @@ struct LANRequest {
 
     static func parse(_ data: Data) throws -> Self? {
         let invalid = URLError(.cannotParseResponse)
-        guard data.count <= 40_960 else { throw invalid }
+        guard data.count <= 4_210_688 else { throw invalid }
         guard let end = data.range(of: Data("\r\n\r\n".utf8)) else {
-            if data.count > 8192 { throw invalid }
+            if data.count > 16384 { throw invalid }
             return nil
         }
-        guard end.lowerBound <= 8192, let header = String(data: data[..<end.lowerBound], encoding: .utf8) else { throw invalid }
+        guard end.lowerBound <= 16384, let header = String(data: data[..<end.lowerBound], encoding: .utf8) else { throw invalid }
         let lines = header.components(separatedBy: "\r\n")
         let first = lines[0].split(separator: " ")
         guard first.count == 3, ["GET", "POST"].contains(first[0]), first[1].hasPrefix("/"),
@@ -378,7 +394,7 @@ struct LANRequest {
             headers[key] = parts[1].trimmingCharacters(in: .whitespaces)
         }
         guard headers["transfer-encoding"] == nil,
-              let length = Int(headers["content-length"] ?? "0"), (0...32768).contains(length),
+              let length = Int(headers["content-length"] ?? "0"), (0...4_194_304).contains(length),
               first[0] == "POST" || length == 0 else { throw invalid }
         let body = data[end.upperBound...]
         guard body.count <= length else { throw invalid }
@@ -393,7 +409,7 @@ struct LANResponse {
     init(status: String = "200 OK", contentType: String, body: Data, headers: [String] = []) {
         let fields = ["HTTP/1.1 \(status)", "Content-Type: \(contentType)", "Content-Length: \(body.count)",
                       "Connection: close", "Cache-Control: no-store", "X-Content-Type-Options: nosniff",
-                      "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+                      "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
                       "Referrer-Policy: same-origin"] + headers
         wire = Data((fields.joined(separator: "\r\n") + "\r\n\r\n").utf8) + body
     }

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LeadFlow CRM</title>
+  <!--leadflow-csrf-meta-->
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div id="company-logo-wrap" class="company-logo-wrap hidden">
+          <img id="company-logo" alt="Company Logo">
+        </div>
+        <div class="company-meta">
+          <div id="company-name" class="company-name">LeadFlow CRM</div>
+          <div id="today-date" class="today-date"></div>
+        </div>
+      </div>
+      <nav id="sidebar-nav" class="sidebar-nav"></nav>
+      <div class="sidebar-bottom">
+        <div class="brand-foot">
+          <div class="brand-title">LeadFlow CRM</div>
+          <div id="user-badge" class="brand-sub">by kprafath</div>
+        </div>
+        <div class="sidebar-foot-actions">
+          <button id="theme-toggle-btn" class="icon-btn" title="Toggle Appearance" aria-label="Toggle Appearance">◐</button>
+          <button id="settings-btn" class="icon-btn hidden" title="Settings" aria-label="Settings">⚙</button>
+          <button id="signout-btn" class="btn-link">Sign Out</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menu-toggle-btn" class="icon-btn mobile-only" aria-label="Menu">☰</button>
+          <h1 id="page-title" class="page-title">Dashboard</h1>
+        </div>
+        <div id="topbar-actions" class="topbar-actions"></div>
+      </header>
+
+      <main id="main-content" class="main-content">
+        <div class="loading-state">Loading LeadFlow CRM…</div>
+      </main>
+    </div>
+  </div>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-title"></h2>
+        <button id="modal-close-btn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
