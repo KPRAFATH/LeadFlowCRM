@@ -25,7 +25,7 @@ final class LANHosting {
     }
 
     func start(address: String, certificate: URL?, password: String, context: ModelContext, admin: CRMUser?,
-               certificateAccepted: () -> Void = {}) {
+               port: NWEndpoint.Port = 8443, certificateAccepted: () -> Void = {}) {
         guard admin?.isAdmin == true else { report("Sign in as an administrator to start hosting."); return }
         guard listener == nil else { return }
         failed = false
@@ -74,10 +74,9 @@ final class LANHosting {
             sec_protocol_options_set_min_tls_protocol_version(tls.securityProtocolOptions, .TLSv12)
             sec_protocol_options_add_tls_application_protocol(tls.securityProtocolOptions, "http/1.1")
             let parameters = NWParameters(tls: tls, tcp: NWProtocolTCP.Options())
-            let port = NWEndpoint.Port(rawValue: 8443)!
             parameters.requiredLocalEndpoint = .hostPort(host: NWEndpoint.Host(address), port: port)
             let listener = try NWListener(using: parameters)
-            let origin = "https://\(address):8443"
+            let origin = "https://\(address):\(port.rawValue)"
             let run = UUID()
             generation = run
             self.listener = listener
@@ -95,10 +94,10 @@ final class LANHosting {
                     case .waiting(let error):
                         self.url = nil
                         self.isStarting = true
-                        self.report("Waiting for the local network. \(Self.explanation(error))")
+                        self.report("Waiting for the local network. \(Self.explanation(error, port: port))")
                     case .failed(let error):
                         self.stop()
-                        self.report(Self.explanation(error))
+                        self.report(Self.explanation(error, port: port))
                     default: break
                     }
                 }
@@ -128,7 +127,7 @@ final class LANHosting {
                 self.report(detail)
             }
         } catch {
-            report(Self.explanation(error))
+            report(Self.explanation(error, port: port))
         }
     }
 
@@ -146,10 +145,10 @@ final class LANHosting {
         logger.error("\(text, privacy: .private)")
     }
 
-    private static func explanation(_ error: Error) -> String {
+    private static func explanation(_ error: Error, port: NWEndpoint.Port) -> String {
         if let network = error as? NWError {
             switch network {
-            case .posix(.EADDRINUSE): return "Port 8443 is in use. Stop the other hosting app, then try again."
+            case .posix(.EADDRINUSE): return "Port \(port.rawValue) is in use. Stop the other hosting app, then try again."
             case .posix(.EADDRNOTAVAIL): return "This Mac’s network address changed. Choose its current address and try again."
             case .posix(.EACCES), .posix(.EPERM), .dns(-65570):
                 return "Allow LeadFlow CRM in System Settings → Privacy & Security → Local Network, then retry."
@@ -244,9 +243,24 @@ final class LANHosting {
         guard request.headers["host"] == String(origin.dropFirst(8)) else {
             return .init(status: "400 Bad Request", text: "Open the HTTPS address shown on the host Mac.")
         }
-        if request.method == "POST", request.headers["origin"] != origin {
-            return .init(status: "403 Forbidden", text: "This request must come from the LeadFlow CRM page.")
+        let savedFormToken = request.cookie("__Host-lf_form").flatMap { value -> String? in
+            guard let bytes = Data(base64Encoded: value), bytes.count == 32,
+                  bytes.base64EncodedString() == value else { return nil }
+            return value
         }
+        if request.method == "POST" {
+            let reportedOrigin = request.headers["origin"]
+            let fetchSite = request.headers["sec-fetch-site"]
+            guard let savedFormToken, request.form["_lf_form"] == savedFormToken,
+                  reportedOrigin == nil || reportedOrigin == "null" || reportedOrigin == origin,
+                  fetchSite == nil || fetchSite == "same-origin" else {
+                return .init(status: "403 Forbidden", text: "Open the LeadFlow CRM link again to refresh the page before submitting the form. Cookies must be enabled.")
+            }
+        }
+        guard let formToken = savedFormToken ?? Self.randomToken() else {
+            return .init(status: "503 Service Unavailable", text: "LeadFlow CRM could not prepare this page. Try again.")
+        }
+        let forms = LANFormSession(token: formToken, setCookie: savedFormToken == nil)
         do {
             let now = Date()
             sessions = sessions.filter { $0.value.expires > now }
@@ -261,18 +275,15 @@ final class LANHosting {
                 let user = try context.fetch(FetchDescriptor<CRMUser>(predicate: #Predicate { $0.userID == userID })).first
                 guard let user, password.utf8.count <= 1024, user.verifies(password) else {
                     failedLogins.append(now)
-                    return .init(html: LANPages.login(error: "Invalid user ID or password."))
+                    return forms.page(LANPages.login(error: "Invalid user ID or password."))
                 }
                 guard sessions.count < 256 else {
                     return .init(status: "503 Service Unavailable", text: "Too many active sessions. Try again later.")
                 }
-                var bytes = [UInt8](repeating: 0, count: 32)
-                let count = bytes.count
-                guard SecRandomCopyBytes(kSecRandomDefault, count, &bytes) == errSecSuccess else {
+                guard let token = Self.randomToken() else {
                     return .init(status: "503 Service Unavailable", text: "Could not create a session.")
                 }
                 if let previousToken = request.token { sessions.removeValue(forKey: previousToken) }
-                let token = Data(bytes).base64EncodedString()
                 sessions[token] = Session(user: user.id, credential: user.credentialVersion, expires: now.addingTimeInterval(8 * 3600))
                 return .redirect("/", cookie: "lf_session=\(token); Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=28800")
             }
@@ -281,18 +292,39 @@ final class LANHosting {
                 return .redirect("/", cookie: "lf_session=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0")
             }
             guard let token = request.token, let session = sessions[token] else {
-                return .init(html: LANPages.login())
+                return forms.page(LANPages.login())
             }
             let userKey = session.user
             guard let user = try context.fetch(FetchDescriptor<CRMUser>(predicate: #Predicate { $0.id == userKey })).first,
                   user.credentialVersion == session.credential else {
                 sessions.removeValue(forKey: token)
-                return .init(html: LANPages.login())
+                return forms.page(LANPages.login())
             }
-            return try LANPages.respond(request, user: user, context: context)
+            return try LANPages.respond(request, user: user, context: context, forms: forms)
         } catch {
             return .init(status: "500 Internal Server Error", text: "LeadFlow CRM could not complete the request.")
         }
+    }
+
+    private static func randomToken() -> String? {
+        var bytes = [UInt8](repeating: 0, count: 32)
+        let count = bytes.count
+        guard SecRandomCopyBytes(kSecRandomDefault, count, &bytes) == errSecSuccess else { return nil }
+        return Data(bytes).base64EncodedString()
+    }
+}
+
+struct LANFormSession {
+    let token: String
+    let setCookie: Bool
+    static let placeholder = "<!--leadflow-form-token-->"
+
+    func page(_ html: String) -> LANResponse {
+        let input = "<input type='hidden' name='_lf_form' value='\(token)'>"
+        let cookie = "Set-Cookie: __Host-lf_form=\(token); Path=/; Secure; HttpOnly; SameSite=Strict"
+        return LANResponse(contentType: "text/html; charset=utf-8",
+                           body: Data(html.replacingOccurrences(of: Self.placeholder, with: input).utf8),
+                           headers: setCookie ? [cookie] : [])
     }
 }
 
@@ -302,10 +334,13 @@ struct LANRequest {
     let headers: [String: String]
     let body: Data
 
-    var token: String? {
-        headers["cookie"]?.split(separator: ";").lazy.map {
+    var token: String? { cookie("lf_session") }
+
+    func cookie(_ name: String) -> String? {
+        let prefix = name + "="
+        return headers["cookie"]?.split(separator: ";").lazy.map {
             $0.trimmingCharacters(in: .whitespaces)
-        }.first { $0.hasPrefix("lf_session=") }.map { String($0.dropFirst("lf_session=".count)) }
+        }.first { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }
     }
 
     var form: [String: String] {
@@ -359,7 +394,7 @@ struct LANResponse {
         let fields = ["HTTP/1.1 \(status)", "Content-Type: \(contentType)", "Content-Length: \(body.count)",
                       "Connection: close", "Cache-Control: no-store", "X-Content-Type-Options: nosniff",
                       "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-                      "Referrer-Policy: no-referrer"] + headers
+                      "Referrer-Policy: same-origin"] + headers
         wire = Data((fields.joined(separator: "\r\n") + "\r\n\r\n").utf8) + body
     }
 

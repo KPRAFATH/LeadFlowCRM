@@ -5,10 +5,10 @@ import SwiftData
 enum LANPages {
     private static let sections = SidebarItem.mainMenuItems
 
-    static func respond(_ request: LANRequest, user: CRMUser, context: ModelContext) throws -> LANResponse {
+    static func respond(_ request: LANRequest, user: CRMUser, context: ModelContext, forms: LANFormSession) throws -> LANResponse {
         if request.path == "/", request.method == "GET" {
             guard let index = sections.firstIndex(where: user.canAccess) else {
-                return .init(html: page(title: "No sections assigned", content: "<p>Ask your administrator for access.</p>", user: user))
+                return forms.page(page(title: "No sections assigned", content: "<p>Ask your administrator for access.</p>", user: user))
             }
             return .redirect("/section/\(index)")
         }
@@ -38,10 +38,10 @@ enum LANPages {
                 try save(section, form: request.form, context: context)
                 return .redirect("/section/\(index)")
             } catch let error as FormError {
-                return .init(html: page(title: section.rawValue, content: "<section class='panel' role='alert'><p>\(escape(error.message))</p><a href='/section/\(index)'>Back to section</a></section>", user: user, active: section))
+                return forms.page(page(title: section.rawValue, content: "<section class='panel' role='alert'><p>\(escape(error.message))</p><a href='/section/\(index)'>Back to section</a></section>", user: user, active: section))
             }
         }
-        return .init(html: page(title: section.rawValue, content: try render(section, user: user, context: context), user: user, active: section))
+        return forms.page(page(title: section.rawValue, content: try render(section, user: user, context: context), user: user, active: section))
     }
 
     static func login(error: String = "") -> String {
@@ -49,6 +49,7 @@ enum LANPages {
         <p>Use the user ID and password assigned by your administrator.</p>
         \(error.isEmpty ? "" : "<p class='error' role='alert'>\(escape(error))</p>")
         <form method="post" action="/login">
+        \(LANFormSession.placeholder)
         <label>User ID <input name="user" autocomplete="username" maxlength="120" required></label>
         <label>Password <input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
         <button>Sign in</button></form>
@@ -368,7 +369,7 @@ enum LANPages {
 
     private static func form(_ fields: String, action: String, id: UUID? = nil) -> String {
         let hidden = id.map { "<input type='hidden' name='id' value='\($0.uuidString)'>" } ?? ""
-        return "<form method='post'>\(hidden)\(fields)<button>\(escape(action))</button></form>"
+        return "<form method='post'>\(LANFormSession.placeholder)\(hidden)\(fields)<button>\(escape(action))</button></form>"
     }
 
     private static func panel(_ title: String, _ content: String) -> String {
@@ -397,6 +398,7 @@ enum LANPages {
         let today = escape(DubaiCalendar.formatDate(Date()))
         let signOut = """
         <form class="account" method="post" action="/logout">
+        \(LANFormSession.placeholder)
         <span>\(escape(user?.name ?? ""))</span><button class="secondary">Sign Out</button></form>
         """
         let pageContents: String
