@@ -31,17 +31,33 @@ private struct AdminSetupView: View {
                 .font(.largeTitle.bold())
             Text("Create the first administrator account to protect this CRM.")
                 .foregroundStyle(.secondary)
-            Form {
-                TextField("Name", text: $name)
-                TextField("Position", text: $position)
-                TextField("User ID", text: $userID)
-                SecureField("Password (at least 8 characters)", text: $password)
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
+                GridRow {
+                    Text("Name")
+                    TextField("Name", text: $name).labelsHidden()
+                }
+                GridRow {
+                    Text("Position")
+                    TextField("Position", text: $position).labelsHidden()
+                }
+                GridRow {
+                    Text("User ID")
+                    TextField("User ID", text: $userID).labelsHidden()
+                }
+                GridRow {
+                    Text("Password")
+                    SecureField(text: $password, prompt: Text("At least 8 characters")) {
+                        Text("Password")
+                    }
+                    .labelsHidden()
+                }
             }
-            .formStyle(.grouped)
+            .textFieldStyle(.roundedBorder)
             if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
             Button("Create Administrator") { createAdmin() }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .frame(width: 480)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -9,6 +9,8 @@ struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(NotificationService.self) private var notificationService
     @Environment(SoftwareUpdateService.self) private var updateService
+    @Environment(AuthSession.self) private var authSession
+    @Environment(LANHosting.self) private var lanHosting
 
     @Query(sort: \Sale.saleDate, order: .reverse) private var sales: [Sale]
     @Query(sort: \Payment.paymentDate, order: .reverse) private var payments: [Payment]
@@ -33,6 +35,9 @@ struct SettingsView: View {
     @State private var closingMonthDate = Date()
     @State private var errorMessage: String?
     @State private var showUserManagement = false
+    @State private var hostingAddress = ""
+    @State private var hostingCertificate: URL?
+    @State private var hostingPassword = ""
 
     private var savedCompanyName: String {
         settings.companyName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -56,6 +61,39 @@ struct SettingsView: View {
                 Text("Create user IDs, set passwords, and choose which sections each person can open.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+            Section("Office Browser Hosting") {
+                if let url = lanHosting.url {
+                    LabeledContent("Browser address") {
+                        Text(url.absoluteString).textSelection(.enabled)
+                    }
+                    Button("Copy browser address") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(url.absoluteString, forType: .string)
+                    }
+                    Button("Stop Hosting", role: .destructive) { lanHosting.stop() }
+                } else {
+                    TextField("This Mac’s private IPv4 address", text: $hostingAddress)
+                    Button(hostingCertificate?.lastPathComponent ?? "Choose HTTPS Certificate (.p12)") {
+                        let panel = NSOpenPanel()
+                        panel.allowedContentTypes = [.pkcs12]
+                        if panel.runModal() == .OK { hostingCertificate = panel.url }
+                    }
+                    SecureField("Certificate password", text: $hostingPassword)
+                    Button("Start Hosting") {
+                        guard let hostingCertificate else { return }
+                        lanHosting.start(address: hostingAddress.trimmingCharacters(in: .whitespacesAndNewlines),
+                                         certificate: hostingCertificate, password: hostingPassword,
+                                         context: modelContext, admin: authSession.currentUser)
+                        hostingPassword = ""
+                    }
+                    .disabled(hostingAddress.isEmpty || hostingCertificate == nil)
+                    Text("Use a certificate issued for this Mac’s IP address and trusted by the office computers.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if !lanHosting.message.isEmpty {
+                    Text(lanHosting.message).font(.caption).foregroundStyle(.secondary)
+                }
             }
             Section("Software Updates") {
                 LabeledContent("Current Version") {

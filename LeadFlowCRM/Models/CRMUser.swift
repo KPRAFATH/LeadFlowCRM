@@ -14,6 +14,7 @@ final class CRMUser {
     var permissionsRaw: String
     private var passwordSalt: Data
     private var passwordHash: Data
+    var credentialVersion: Data { passwordSalt }
 
     init(name: String, position: String, userID: String, isAdmin: Bool, permissions: Set<SidebarItem>) {
         self.name = name.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -8,6 +8,7 @@ struct LeadFlowCRMApp: App {
     @State private var notificationService = NotificationService()
     @State private var updateService = SoftwareUpdateService()
     @State private var authSession = AuthSession()
+    @State private var lanHosting = LANHosting()
 
     let modelContainer: ModelContainer
 
@@ -41,6 +42,7 @@ struct LeadFlowCRMApp: App {
                 .environment(notificationService)
                 .environment(updateService)
                 .environment(authSession)
+                .environment(lanHosting)
                 .preferredColorScheme(settings.appearanceMode.colorScheme)
                 .frame(minWidth: 960, minHeight: 640)
                 .task {

@@ -57,6 +57,8 @@
 		EF09AEEB9F46D3512E4FE607 /* LeadFlowCRMTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E007D12DD3AF58FDD51157 /* LeadFlowCRMTests.swift */; };
 		9C1B7E3CA2C50FB6B9DA9182 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 86BE5228102BBE430BCEEA46 /* Assets.xcassets */; };
 		62F7A4DCEB2D2F0D4AC8BFCC /* CoreXLSX in Frameworks */ = {isa = PBXBuildFile; productRef = AC5308C27A67A57D2CA8CD66 /* CoreXLSX */; };
+		BB0000000000000000000007 /* LANHosting.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0000000000000000000007; };
+		BB0000000000000000000008 /* LANPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0000000000000000000008; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -122,6 +124,8 @@
 		F0D0C990897D06B703CED37B /* LeadFlowCRM.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = "LeadFlowCRM.entitlements"; path = "LeadFlowCRM/App/LeadFlowCRM.entitlements"; sourceTree = SOURCE_ROOT; };
 		8BCD5BC4CDFDF0918087C782 /* LeadFlowCRM.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "LeadFlowCRM.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		F219C0274590DA45E4BEF1EA /* LeadFlowCRMTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "LeadFlowCRMTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		BC0000000000000000000007 /* LANHosting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LANHosting.swift"; path = "LeadFlowCRM/Services/LANHosting.swift"; sourceTree = SOURCE_ROOT; };
+		BC0000000000000000000008 /* LANPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LANPages.swift"; path = "LeadFlowCRM/Services/LANPages.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -173,6 +177,8 @@
 			isa = PBXGroup;
 			children = (
 				50C7CB8A2E9DF96A5F98FB6B /* BackupService.swift */,
+				BC0000000000000000000008 /* LANPages.swift */,
+				BC0000000000000000000007 /* LANHosting.swift */,
 				DCC3878F6A36C4E752094B4F /* CSVParser.swift */,
 				44E0D1B829DECC7AA54547DF /* ExcelBackupService.swift */,
 				05F4118B4957128F65E3D87A /* MacFilePicker.swift */,
@@ -453,6 +459,8 @@
 				AA0000000000000000000002 /* AccountAccessView.swift in Sources */,
 				AA0000000000000000000003 /* UserManagementView.swift in Sources */,
 				05E7CDE02F6F8D1135F06CB4 /* AppState.swift in Sources */,
+				BB0000000000000000000008 /* LANPages.swift in Sources */,
+				BB0000000000000000000007 /* LANHosting.swift in Sources */,
 				587A386624D2E6B55BB43A3B /* LeadFlowCRMApp.swift in Sources */,
 				D49851B43AD28B051AB045E0 /* AppSettings.swift in Sources */,
 				578D8948F868AE3D35585589 /* CallLog.swift in Sources */,
@@ -570,6 +578,7 @@
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "LeadFlow CRM";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Host LeadFlow CRM for signed-in users on your office network.";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -577,7 +586,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leadflow.crm;
 				PRODUCT_NAME = LeadFlowCRM;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -599,6 +608,7 @@
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "LeadFlow CRM";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Host LeadFlow CRM for signed-in users on your office network.";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -606,7 +616,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leadflow.crm;
 				PRODUCT_NAME = LeadFlowCRM;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -623,7 +633,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leadflow.crm.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -641,7 +651,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leadflow.crm.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
